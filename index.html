@@ -12,6 +12,10 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Chart.js CDN -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Firebase SDK (compat for single-file HTML) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -168,11 +172,11 @@
                 </button>
             </div>
 
-            <!-- Right Actions: Online Button + Menu (...) -->
+            <!-- Right Actions: Auth/Cloud Button + Menu (...) -->
             <div class="header-scale flex items-center gap-2 shrink-0 origin-right">
-                <button type="button" id="btn-cloud-status" onclick="openCloudModal()" class="inline-flex items-center gap-1.5 px-3 py-2.5 min-h-[40px] text-xs font-semibold rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 active:scale-95 transition cursor-pointer">
-                    <span id="cloud-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                    <span id="cloud-btn-text" class="hidden sm:inline">Online ✓</span>
+                <button type="button" id="btn-cloud-status" onclick="openCloudModal()" class="inline-flex items-center gap-1.5 px-3 py-2.5 min-h-[40px] text-xs font-semibold rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 active:scale-95 transition cursor-pointer">
+                    <span id="cloud-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span id="cloud-btn-text" class="hidden sm:inline">Đăng nhập</span>
                 </button>
 
                 <div class="relative">
@@ -421,22 +425,25 @@
             </div>
         </section>
 
-        <!-- History Table -->
-        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-100">
-                <h2 class="text-sm sm:text-base font-bold text-slate-900">Lịch sử</h2>
+        <!-- Lịch sử -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>Lịch sử</h2>
+                    <p class="text-xs text-slate-500 mt-0.5 pl-4">Bấm vào tháng để xem hoặc chỉnh sửa nhanh</p>
+                </div>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-sm text-left resp-table">
                     <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-100">
                         <tr>
-                            <th class="px-4 py-3 font-medium">Tháng</th>
-                            <th class="px-4 py-3 font-medium text-right">Tổng TS</th>
-                            <th class="px-4 py-3 font-medium text-right">Nợ</th>
-                            <th class="px-4 py-3 font-medium text-right">Tài sản ròng</th>
-                            <th class="px-4 py-3 font-medium text-right">Thu nhập</th>
-                            <th class="px-4 py-3 font-medium text-right">Chi tiêu</th>
-                            <th class="px-3 py-3 w-12"></th>
+                            <th class="px-4 py-2.5 font-medium">Tháng</th>
+                            <th class="px-4 py-2.5 font-medium text-right">Tổng TS</th>
+                            <th class="px-4 py-2.5 font-medium text-right">Nợ</th>
+                            <th class="px-4 py-2.5 font-medium text-right">Tài sản ròng</th>
+                            <th class="px-4 py-2.5 font-medium text-right">Thu nhập</th>
+                            <th class="px-4 py-2.5 font-medium text-right">Chi tiêu</th>
+                            <th class="px-3 py-2.5 w-12"></th>
                         </tr>
                     </thead>
                     <tbody id="tbody-history" class="divide-y divide-slate-100"></tbody>
@@ -445,30 +452,61 @@
         </section>
     </main>
 
-    <!-- Cloud Settings Modal -->
+    <!-- Cloud & Account Modal (Firebase Google Sign-In) -->
     <div id="cloud-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
             <div class="flex items-center justify-between">
-                <h3 class="text-base font-bold text-slate-900">Kết nối Lưu Online (JSONBin.io)</h3>
+                <h3 class="text-base font-bold text-slate-900">Tài khoản & Đồng bộ Firebase</h3>
                 <button type="button" onclick="closeModal('cloud-modal')" class="text-slate-400 hover:text-slate-600 cursor-pointer text-lg">✕</button>
             </div>
-            <div class="space-y-3">
-                <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">X-Master-Key (API Key)</label>
-                    <input type="text" id="cloud-api-key" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-medium text-slate-600 mb-1">Bin ID</label>
-                    <input type="text" id="cloud-bin-id" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+
+            <!-- Signed Out View -->
+            <div id="auth-signed-out" class="space-y-3">
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    Đăng nhập bằng tài khoản Google để tự động lưu và đồng bộ dữ liệu <strong>My Money</strong> an toàn trên Firebase Firestore giữa iPhone, iPad và máy tính.
+                </p>
+                <button type="button" onclick="signInWithGoogle()" class="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 text-sm font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded-xl shadow-xs transition cursor-pointer">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                    </svg>
+                    Đăng nhập bằng Google
+                </button>
+            </div>
+
+            <!-- Signed In View -->
+            <div id="auth-signed-in" class="hidden space-y-3">
+                <div class="flex items-center gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    <img id="auth-user-photo" src="" alt="Avatar" class="w-10 h-10 rounded-full object-cover bg-indigo-100 shrink-0" onerror="this.style.display='none'">
+                    <div class="min-w-0 flex-1">
+                        <p id="auth-user-name" class="text-sm font-bold text-slate-900 truncate"></p>
+                        <p id="auth-user-email" class="text-xs text-slate-500 truncate"></p>
+                    </div>
                 </div>
                 <p id="cloud-sync-info" class="text-[11px] text-slate-500">Đồng bộ gần nhất: chưa đồng bộ.</p>
-                <p class="text-[11px] text-slate-400">Tự động lưu lên Cloud sau 10 giây kể từ lần chỉnh sửa cuối, hoặc ngay khi bạn rời ứng dụng.</p>
+                <p class="text-[11px] text-slate-400">Dữ liệu tự động lưu lên Firebase Firestore sau 10 giây kể từ lần chỉnh sửa cuối, hoặc ngay khi bạn rời ứng dụng.</p>
+                <div class="flex flex-wrap justify-between gap-2 pt-2">
+                    <button type="button" onclick="signOutGoogle()" class="px-3.5 py-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl cursor-pointer">Đăng xuất</button>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="manualSyncFromCloud(); closeModal('cloud-modal');" class="px-3.5 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl cursor-pointer">Tải từ Cloud</button>
+                        <button type="button" onclick="pushToCloud(true, false, true); closeModal('cloud-modal');" class="px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl cursor-pointer">Đẩy lên Cloud</button>
+                    </div>
+                </div>
             </div>
-            <div class="flex flex-wrap justify-end gap-2 pt-2">
-                <button type="button" onclick="manualSyncFromCloud(); closeModal('cloud-modal');" class="px-3.5 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl cursor-pointer">Tải từ Cloud</button>
-                <button type="button" onclick="pushToCloud(true, false, true); closeModal('cloud-modal');" class="px-3.5 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl cursor-pointer">Đẩy lên Cloud</button>
-                <button type="button" onclick="saveCloudConfig()" class="px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl cursor-pointer">Lưu cấu hình</button>
-            </div>
+
+            <!-- Firebase Config Toggle -->
+            <details class="pt-2 border-t border-slate-100 text-xs">
+                <summary class="cursor-pointer font-semibold text-slate-500 hover:text-slate-700">Cấu hình Firebase nâng cao (tùy chọn)</summary>
+                <div class="mt-2 space-y-2">
+                    <p class="text-[11px] text-slate-400">Nếu bạn dùng dự án Firebase khác, dán chuỗi JSON <code>firebaseConfig</code> vào đây:</p>
+                    <textarea id="firebase-config-input" rows="4" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' class="w-full px-3 py-2 text-[11px] font-mono border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                    <div class="flex justify-end">
+                        <button type="button" onclick="saveFirebaseConfig()" class="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg cursor-pointer">Lưu & Tải lại</button>
+                    </div>
+                </div>
+            </details>
         </div>
     </div>
 
@@ -569,7 +607,7 @@
                     <div id="scan-preview-strip" class="flex flex-wrap gap-2"></div>
 
                     <div id="scan-loading" class="hidden py-4 text-center space-y-2">
-                        <div class="w-7 h-7 border-3 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto"></div>
+                        <div class="w-7 h-7 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto"></div>
                         <p class="text-xs font-medium text-slate-600">Đang phân tích ảnh & kiểm tra trùng lặp...</p>
                     </div>
                 </div>
@@ -602,21 +640,161 @@
     </div>
 
     <script>
-        // --- Constants & Default Cloud Config ---
+        // --- Constants & Firebase Config ---
         const STORAGE_KEY = 'my_money_simple_data_v2';
         const BACKUPS_KEY = 'my_money_backups_v1';
         const LAST_SYNC_KEY = 'my_money_last_synced_at_v1';
-        const CLOUD_CONFIG_KEY = 'my_money_cloud_config_v1';
+        const FIREBASE_CONFIG_STORAGE_KEY = 'my_money_firebase_config_v1';
         const AUTO_COPY_MONTH_KEY = 'my_money_auto_copied_month_v1';
         const LAST_NOTIF_MONTH_KEY = 'my_money_last_notif_month_v1';
         const LAST_MATURITY_ALERT_KEY = 'my_money_last_maturity_alert_v1';
         const LOCAL_DIRTY_KEY = 'my_money_local_dirty_v1';
         const GEMINI_KEY_STORAGE = 'my_money_gemini_api_key_v1';
-        const CLOUD_DEBOUNCE_MS = 10000; // 10 seconds to reduce JSONBin queries
+        const CLOUD_DEBOUNCE_MS = 10000;
 
-        const DEFAULT_API_KEY = '$2a$10$tkbT5xsWyAqMfpz1ykjF6uUMC6Utc6ajgd6F0JEYTuVOkKjoPVR3a';
-        const DEFAULT_BIN_ID = '6b2e913d27a63f3294d9f13e';
-        const DEFAULT_GEMINI_API_KEY = 'AQ.Ab8RN6JyUSVkVsYWXdJ-9TOXgopD1XAp0wIcTIYiU0pN4jtp3A';
+        // Điền cấu hình firebaseConfig của dự án my-money-fa9bc (hoặc dán trong mục Cài đặt trên web)
+        const DEFAULT_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyCrzapCDWWPsL1AgVZsZMOETx8kUhyElFM",
+            authDomain: "my-money-fa9bc.firebaseapp.com",
+            projectId: "my-money-fa9bc",
+            storageBucket: "my-money-fa9bc.firebasestorage.app",
+            messagingSenderId: "590478223565",
+            appId: "1:590478223565:web:30fb12bf02884b4d08e184"
+        };
+        const DEFAULT_GEMINI_API_KEY = '';
+
+        let firebaseApp = null;
+        let auth = null;
+        let db = null;
+        let currentUser = null;
+        let unsubscribeSnapshot = null;
+
+        function getFirebaseConfig() {
+            try {
+                const raw = localStorage.getItem(FIREBASE_CONFIG_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+                }
+            } catch (e) {}
+            return DEFAULT_FIREBASE_CONFIG;
+        }
+
+        function initFirebase() {
+            const cfg = getFirebaseConfig();
+            if (!window.firebase || !cfg || !cfg.apiKey || !cfg.projectId) {
+                setCloudBadge('Chưa cấu hình', 'amber');
+                return false;
+            }
+            try {
+                if (!firebase.apps.length) {
+                    firebaseApp = firebase.initializeApp(cfg);
+                } else {
+                    firebaseApp = firebase.app();
+                }
+                auth = firebase.auth();
+                db = firebase.firestore();
+
+                auth.onAuthStateChanged(async (user) => {
+                    currentUser = user;
+                    updateAuthUI(user);
+                    if (user) {
+                        await autoSyncFromCloud();
+                    } else {
+                        if (unsubscribeSnapshot) {
+                            unsubscribeSnapshot();
+                            unsubscribeSnapshot = null;
+                        }
+                        setCloudBadge('Đăng nhập', 'slate');
+                    }
+                });
+                return true;
+            } catch (e) {
+                console.error('Firebase init error:', e);
+                setCloudBadge('Lỗi Firebase', 'rose');
+                return false;
+            }
+        }
+
+        function updateAuthUI(user) {
+            const signedOutEl = document.getElementById('auth-signed-out');
+            const signedInEl = document.getElementById('auth-signed-in');
+            if (!signedOutEl || !signedInEl) return;
+
+            if (user) {
+                signedOutEl.classList.add('hidden');
+                signedInEl.classList.remove('hidden');
+                document.getElementById('auth-user-name').textContent = user.displayName || 'Người dùng Google';
+                document.getElementById('auth-user-email').textContent = user.email || '';
+                const photoEl = document.getElementById('auth-user-photo');
+                if (user.photoURL) {
+                    photoEl.src = user.photoURL;
+                    photoEl.style.display = 'block';
+                } else {
+                    photoEl.style.display = 'none';
+                }
+                setCloudBadge(navigator.onLine ? 'Online ✓' : 'Offline', navigator.onLine ? 'emerald' : 'amber');
+            } else {
+                signedOutEl.classList.remove('hidden');
+                signedInEl.classList.add('hidden');
+                setCloudBadge('Đăng nhập', 'slate');
+            }
+        }
+
+        async function signInWithGoogle() {
+            if (!auth) {
+                showToast('Vui lòng dán firebaseConfig trong mục Cấu hình nâng cao trước', '⚠️');
+                return;
+            }
+            try {
+                const provider = new firebase.auth.GoogleAuthProvider();
+                await auth.signInWithPopup(provider);
+                closeModal('cloud-modal');
+                showToast('Đăng nhập Google thành công!');
+            } catch (e) {
+                console.error('Google Sign-In error:', e);
+                const code = e && e.code ? e.code : '';
+                if (code === 'auth/popup-blocked') {
+                    showToast('Trình duyệt chặn popup, hãy cho phép popup rồi thử lại', '⚠️');
+                } else if (code === 'auth/unauthorized-domain') {
+                    showToast('Domain chưa được thêm vào Authorized domains trên Firebase', '⚠️');
+                } else {
+                    showToast('Đăng nhập thất bại: ' + (e.message || code), '⚠️');
+                }
+            }
+        }
+
+        async function signOutGoogle() {
+            if (!auth) return;
+            try {
+                await auth.signOut();
+                showToast('Đã đăng xuất');
+                closeModal('cloud-modal');
+            } catch (e) {
+                showToast('Không thể đăng xuất', '⚠️');
+            }
+        }
+
+        function saveFirebaseConfig() {
+            const raw = document.getElementById('firebase-config-input').value.trim();
+            if (!raw) {
+                localStorage.removeItem(FIREBASE_CONFIG_STORAGE_KEY);
+                showToast('Đã xóa cấu hình tùy chỉnh', '⚠️');
+                return;
+            }
+            try {
+                const parsed = JSON.parse(raw);
+                if (!parsed.apiKey || !parsed.projectId) {
+                    showToast('firebaseConfig thiếu apiKey hoặc projectId', '⚠️');
+                    return;
+                }
+                localStorage.setItem(FIREBASE_CONFIG_STORAGE_KEY, JSON.stringify(parsed));
+                showToast('Đã lưu firebaseConfig, đang tải lại...');
+                setTimeout(() => location.reload(), 600);
+            } catch (e) {
+                showToast('JSON không hợp lệ', '⚠️');
+            }
+        }
 
         function getCurrentMonthKey() {
             const now = new Date();
@@ -1113,18 +1291,7 @@
             showToast('Đã xóa dữ liệu tháng');
         }
 
-        // --- Cloud Sync (JSONBin.io) ---
-        function getCloudConfig() {
-            try {
-                const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
-                if (raw) {
-                    const c = JSON.parse(raw);
-                    if (c.apiKey && c.binId) return c;
-                }
-            } catch (e) {}
-            return { apiKey: DEFAULT_API_KEY, binId: DEFAULT_BIN_ID };
-        }
-
+        // --- Cloud Sync (Firebase Firestore) ---
         function setCloudBadge(text, color) {
             const btn = document.getElementById('btn-cloud-status');
             const dot = document.getElementById('cloud-dot');
@@ -1137,36 +1304,28 @@
             } else if (color === 'amber') {
                 btn.className = `${base} border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100`;
                 dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
-            } else {
+            } else if (color === 'rose') {
                 btn.className = `${base} border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100`;
                 dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+            } else {
+                btn.className = `${base} border-slate-200 bg-white text-slate-700 hover:bg-slate-50`;
+                dot.className = 'w-2 h-2 rounded-full bg-slate-400';
             }
         }
 
         function openCloudModal() {
-            const cfg = getCloudConfig();
-            document.getElementById('cloud-api-key').value = cfg.apiKey;
-            document.getElementById('cloud-bin-id').value = cfg.binId;
+            const cfgInput = document.getElementById('firebase-config-input');
+            if (cfgInput) {
+                const saved = localStorage.getItem(FIREBASE_CONFIG_STORAGE_KEY);
+                cfgInput.value = saved || '';
+            }
+            updateAuthUI(currentUser);
             updateLastSyncedUI();
             document.getElementById('cloud-modal').classList.remove('hidden');
         }
 
-        function saveCloudConfig() {
-            const apiKey = document.getElementById('cloud-api-key').value.trim();
-            const binId = document.getElementById('cloud-bin-id').value.trim();
-            if (!apiKey || !binId) {
-                showToast('Vui lòng nhập đầy đủ API Key & Bin ID', '⚠️');
-                return;
-            }
-            localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify({ apiKey, binId }));
-            closeModal('cloud-modal');
-            showToast('Đã lưu cấu hình Cloud');
-            manualSyncFromCloud();
-        }
-
         async function autoSyncFromCloud() {
-            const { apiKey, binId } = getCloudConfig();
-            if (!apiKey || !binId) {
+            if (!db || !currentUser) {
                 autoCopyFromPreviousMonthIfNeeded();
                 renderAll();
                 checkOverdueSavingsMaturity();
@@ -1184,13 +1343,10 @@
 
             setCloudBadge('Đang đồng bộ...', 'amber');
             try {
-                const res = await fetch(`https://api.jsonbin.io/v3/b/${binId}/latest`, {
-                    headers: { 'X-Master-Key': apiKey }
-                });
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                const data = await res.json();
-                if (data && data.record) {
-                    const cloudState = normalizeState(data.record);
+                const docRef = db.collection('users').doc(currentUser.uid);
+                const snap = await docRef.get();
+                if (snap.exists) {
+                    const cloudState = normalizeState(snap.data());
                     const { merged, localNewerCount } = mergeStatesByPeriod(state, cloudState);
                     state = merged;
                     ensurePeriod(currentPeriod);
@@ -1205,10 +1361,16 @@
                         saveState(true);
                         setCloudBadge('Online ✓', 'emerald');
                     }
+                } else if (countNonEmptyPeriods(state) > 0) {
+                    // Lần đầu đăng nhập nhưng máy đã có dữ liệu -> đẩy lên Firestore
+                    await pushToCloud(false, false, false);
+                } else {
+                    localStorage.setItem(LOCAL_DIRTY_KEY, '0');
+                    setCloudBadge('Online ✓', 'emerald');
                 }
             } catch (e) {
-                console.warn('Cloud fetch failed:', e);
-                setCloudBadge(isLocalDirty ? 'Chờ đồng bộ' : 'Offline', isLocalDirty ? 'amber' : 'rose');
+                console.warn('Firestore fetch failed:', e);
+                setCloudBadge(isLocalDirty ? 'Chờ đồng bộ' : 'Lỗi đồng bộ', isLocalDirty ? 'amber' : 'rose');
             }
             autoCopyFromPreviousMonthIfNeeded();
             renderAll();
@@ -1216,25 +1378,34 @@
         }
 
         async function manualSyncFromCloud() {
+            if (!currentUser) {
+                openCloudModal();
+                showToast('Vui lòng đăng nhập Google để đồng bộ', '⚠️');
+                return;
+            }
             await autoSyncFromCloud();
-            showToast('Đã đồng bộ dữ liệu với Cloud');
+            showToast('Đã đồng bộ dữ liệu với Firebase');
         }
 
         async function pushToCloud(showMessage = false, isKeepAlive = false, forceOverwrite = false) {
-            const { apiKey, binId } = getCloudConfig();
-            if (!apiKey || !binId) return;
+            if (!db || !currentUser) {
+                if (showMessage) {
+                    openCloudModal();
+                    showToast('Vui lòng đăng nhập Google để lưu lên Cloud', '⚠️');
+                }
+                return;
+            }
             if (!navigator.onLine) {
                 setCloudBadge('Chờ đồng bộ', 'amber');
                 if (showMessage) showToast('Đang ngoại tuyến — đã lưu tạm trên máy', '⚠️');
                 return;
             }
 
-            // Safety guard: block accidental empty overwrite unless explicitly confirmed
             const localCount = countNonEmptyPeriods(state);
             if (!forceOverwrite && localCount === 0) {
-                console.warn('Blocked empty push to Cloud for safety.');
+                console.warn('Blocked empty push to Firestore for safety.');
                 if (showMessage) {
-                    const ok = confirm('Dữ liệu hiện tại trên máy đang TRỐNG. Bạn có chắc muốn ghi đè rỗng lên Cloud không?');
+                    const ok = confirm('Dữ liệu hiện tại trên máy đang TRỐNG. Bạn có chắc muốn ghi đè rỗng lên Firebase không?');
                     if (ok) return pushToCloud(true, false, true);
                 }
                 setCloudBadge('Chặn ghi rỗng', 'rose');
@@ -1244,32 +1415,23 @@
             const snapshotTime = Number(state.updatedAt) || 0;
             if (!isKeepAlive) setCloudBadge('Đang lưu...', 'amber');
             try {
-                const res = await fetch(`https://api.jsonbin.io/v3/b/${binId}`, {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-Master-Key': apiKey
-                    },
-                    body: JSON.stringify(state),
-                    keepalive: Boolean(isKeepAlive)
-                });
-                if (!res.ok) throw new Error('HTTP ' + res.status);
+                await db.collection('users').doc(currentUser.uid).set(state);
                 if ((Number(state.updatedAt) || 0) <= snapshotTime) {
                     localStorage.setItem(LOCAL_DIRTY_KEY, '0');
                     localStorage.setItem(LAST_SYNC_KEY, String(Date.now()));
                     updateLastSyncedUI();
                     setCloudBadge('Online ✓', 'emerald');
                 }
-                if (showMessage) showToast('Đã lưu dữ liệu lên Cloud');
+                if (showMessage) showToast('Đã lưu dữ liệu lên Firebase');
             } catch (e) {
-                console.warn('Cloud push failed:', e);
+                console.warn('Firestore push failed:', e);
                 if (!isKeepAlive) setCloudBadge('Chờ đồng bộ', 'amber');
-                if (showMessage) showToast('Chưa kết nối được Cloud — dữ liệu đã lưu an toàn trên máy', '⚠️');
+                if (showMessage) showToast('Chưa kết nối được Firebase — đã lưu an toàn trên máy', '⚠️');
             }
         }
 
         function flushPendingCloudSync() {
-            if (localStorage.getItem(LOCAL_DIRTY_KEY) === '1' && navigator.onLine) {
+            if (currentUser && localStorage.getItem(LOCAL_DIRTY_KEY) === '1' && navigator.onLine) {
                 clearTimeout(cloudPushTimer);
                 pushToCloud(false, true, false);
             }
@@ -2208,7 +2370,12 @@ Quy tắc bắt buộc:
             updateLastSyncedUI();
             renderAll();
             checkEndOfMonthNotification();
-            autoSyncFromCloud();
+            const hasFirebase = initFirebase();
+            if (!hasFirebase) {
+                autoCopyFromPreviousMonthIfNeeded();
+                renderAll();
+                checkOverdueSavingsMaturity();
+            }
         };
     </script>
 </body>
