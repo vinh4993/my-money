@@ -1,0 +1,2215 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="My Money">
+    <meta name="theme-color" content="#f8fafc">
+    <title>My Money</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body {
+            overflow-x: hidden;
+            max-width: 100vw;
+        }
+        body {
+            background-color: #f8fafc;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+            padding-left: env(safe-area-inset-left);
+            padding-right: env(safe-area-inset-right);
+        }
+        /* Safe area for iPhone 16 Pro Max Dynamic Island & Home Indicator */
+        header.safe-top {
+            padding-top: env(safe-area-inset-top);
+            transition: box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        header.safe-top .header-inner {
+            height: 64px;
+            transition: height 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        header.safe-top .header-inner > * {
+            transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        header.safe-top.scrolled {
+            box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.08);
+        }
+        header.safe-top.scrolled .header-inner {
+            height: 48px; /* 75% of 64px */
+        }
+        header.safe-top.scrolled .header-inner > * {
+            transform: scale(0.88);
+        }
+        header.safe-top.scrolled .header-inner > *:first-child {
+            transform-origin: left center;
+        }
+        header.safe-top.scrolled .header-inner > *:nth-child(2) {
+            transform-origin: center center;
+        }
+        header.safe-top.scrolled .header-inner > *:last-child {
+            transform-origin: right center;
+        }
+        main.safe-bottom {
+            padding-top: calc(5.25rem + env(safe-area-inset-top));
+            padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+        }
+        #toast {
+            bottom: calc(1.25rem + env(safe-area-inset-bottom));
+            right: calc(1.25rem + env(safe-area-inset-right));
+        }
+        /* Prevent iOS Safari auto-zoom when tapping inputs/selects */
+        @media (max-width: 1024px) {
+            input, select {
+                font-size: 16px !important;
+                max-width: 100%;
+                min-width: 0;
+            }
+            .resp-table {
+                table-layout: fixed;
+                width: 100%;
+            }
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        /* Mobile responsive table cards (iPhone 16 Pro Max & phones) */
+        @media (max-width: 640px) {
+            .resp-table { display: block; width: 100%; }
+            .resp-table thead { display: none; }
+            .resp-table tbody { display: block; width: 100%; }
+            .resp-table tr {
+                display: block;
+                width: 100%;
+                padding: 0.95rem 1rem;
+                border-bottom: 1px solid #f1f5f9;
+            }
+            .resp-table td {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 0.625rem;
+                width: 100%;
+                padding: 0.35rem 0 !important;
+                border: none !important;
+            }
+            .resp-table td::before {
+                content: attr(data-label);
+                font-size: 0.78rem;
+                font-weight: 600;
+                color: #475569;
+                flex-shrink: 0;
+                max-width: 34%;
+            }
+            .resp-table td > input,
+            .resp-table td > select,
+            .resp-table td > div {
+                flex: 1 1 0%;
+                min-width: 0;
+                max-width: 100%;
+            }
+            .resp-table td input[type="text"],
+            .resp-table td input[type="number"],
+            .resp-table td input[type="date"] {
+                min-height: 42px;
+                width: 100%;
+            }
+            .resp-table td.no-label::before { display: none; }
+            .resp-table td.no-label { justify-content: flex-end; padding-top: 0.15rem !important; }
+            .resp-table td.hidden { display: none !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+    <!-- Header -->
+    <header id="app-header" class="bg-white/95 backdrop-blur-md border-b border-slate-200 fixed top-0 left-0 right-0 z-30 shadow-xs safe-top">
+        <div class="header-inner max-w-5xl lg:max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-2">
+            <!-- Brand -->
+            <div class="header-scale flex items-center gap-2.5 shrink-0 origin-left">
+                <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shadow-indigo-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                    </svg>
+                </div>
+                <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight hidden sm:block">My Money</h1>
+            </div>
+
+            <!-- Simple Period Selector (< T12/2026 >) -->
+            <div class="header-scale flex items-center bg-slate-100 border border-slate-200 rounded-xl p-1 gap-1">
+                <button type="button" onclick="shiftPeriod(-1)" title="Tháng trước" class="w-9 h-9 sm:w-10 sm:h-9 flex items-center justify-center rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 active:scale-95 transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+                <span id="period-label" class="px-2.5 text-sm font-bold text-slate-800 min-w-[84px] text-center select-none">T12/2026</span>
+                <button type="button" onclick="shiftPeriod(1)" title="Tháng sau" class="w-9 h-9 sm:w-10 sm:h-9 flex items-center justify-center rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 active:scale-95 transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Right Actions: Online Button + Menu (...) -->
+            <div class="header-scale flex items-center gap-2 shrink-0 origin-right">
+                <button type="button" id="btn-cloud-status" onclick="openCloudModal()" class="inline-flex items-center gap-1.5 px-3 py-2.5 min-h-[40px] text-xs font-semibold rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 active:scale-95 transition cursor-pointer">
+                    <span id="cloud-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span id="cloud-btn-text" class="hidden sm:inline">Online ✓</span>
+                </button>
+
+                <div class="relative">
+                    <button type="button" id="btn-toolbar-menu" onclick="toggleToolbarMenu(event)" title="Menu tùy chọn" class="w-10 h-10 flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 active:scale-95 transition cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6h.01M12 12h.01M12 18h.01" />
+                        </svg>
+                    </button>
+                    <div id="toolbar-menu-dropdown" class="hidden absolute right-0 mt-2 w-60 bg-white rounded-2xl border border-slate-200 shadow-xl py-2 z-40">
+                        <button type="button" onclick="closeToolbarMenu(); openScanModal();" class="w-full px-4 py-2.5 text-left text-xs font-semibold text-indigo-700 bg-indigo-50/60 hover:bg-indigo-100/70 flex items-center gap-2.5 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                            Quét ảnh cập nhật (AI)
+                        </button>
+                        <div class="my-1.5 border-t border-slate-100"></div>
+                        <button type="button" onclick="closeToolbarMenu(); copyFromPreviousMonth();" class="w-full px-4 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
+                            Sao chép từ tháng trước
+                        </button>
+                        <button type="button" onclick="closeToolbarMenu(); manualSyncFromCloud();" class="w-full px-4 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                            Đồng bộ nhanh
+                        </button>
+                        <button type="button" onclick="closeToolbarMenu(); openBackupModal();" class="w-full px-4 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            Khôi phục bản sao lưu gần đây
+                        </button>
+                        <button type="button" onclick="closeToolbarMenu(); openNotificationModal();" class="w-full px-4 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
+                            Nhắc nhở cuối tháng
+                        </button>
+                        <div class="my-1.5 border-t border-slate-100"></div>
+                        <button type="button" onclick="closeToolbarMenu(); exportJSON();" class="w-full px-4 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-sky-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                            Xuất file sao lưu (.json)
+                        </button>
+                        <label class="w-full px-4 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-violet-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+                            Nhập file sao lưu (.json)
+                            <input type="file" accept=".json,application/json" onchange="closeToolbarMenu(); importJSON(event);" class="hidden">
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-5xl lg:max-w-6xl w-full mx-auto px-4 sm:px-6 space-y-5 safe-bottom">
+
+        <!-- 5 KPI Cards -->
+        <section class="grid grid-cols-2 md:grid-cols-5 gap-3 sm:gap-4">
+            <div class="bg-gradient-to-br from-indigo-50/80 to-white p-4 sm:p-5 rounded-2xl border border-indigo-200/80 border-t-4 border-t-indigo-600 shadow-sm">
+                <p class="text-[11px] font-bold text-indigo-600/90 uppercase tracking-wider">Tài sản ròng</p>
+                <p id="kpi-net-worth" class="text-xl sm:text-2xl font-extrabold text-indigo-700 mt-2 truncate">0 ₫</p>
+            </div>
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 border-t-4 border-t-emerald-500 shadow-sm">
+                <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Tổng tài sản</p>
+                <p id="kpi-total-assets" class="text-xl sm:text-2xl font-extrabold text-emerald-700 mt-2 truncate">0 ₫</p>
+            </div>
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 border-t-4 border-t-rose-500 shadow-sm">
+                <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">NỢ</p>
+                <p id="kpi-liabilities" class="text-xl sm:text-2xl font-extrabold text-rose-600 mt-2 truncate">0 ₫</p>
+            </div>
+            <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 border-t-4 border-t-slate-300 shadow-sm">
+                <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Tăng / Giảm</p>
+                <p id="kpi-month-diff" class="text-xl sm:text-2xl font-extrabold text-slate-400 mt-2 truncate">0 ₫</p>
+            </div>
+            <div class="col-span-2 md:col-span-1 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/90 border-t-4 border-t-amber-500 shadow-sm">
+                <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Chi tiêu thực tế</p>
+                <p id="kpi-actual-expense" class="text-xl sm:text-2xl font-extrabold text-amber-600 mt-2 truncate">--</p>
+                <p id="kpi-savings-rate" class="text-[11px] font-medium text-slate-500 mt-1 truncate"></p>
+            </div>
+        </section>
+
+        <!-- Overview Chart (3 lines) + Asset Allocation Chart -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                    <h2 class="text-sm sm:text-base font-bold text-slate-900">Tổng quan</h2>
+                    <div class="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-600">
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>Tài sản ròng</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Tổng tài sản</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Nợ</span>
+                    </div>
+                </div>
+                <div class="relative h-64 sm:h-72 w-full">
+                    <canvas id="overviewChart"></canvas>
+                </div>
+            </div>
+
+            <div class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <h2 class="text-sm sm:text-base font-bold text-slate-900">Phân bổ tài sản</h2>
+                    <div class="inline-flex bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+                        <button type="button" id="btn-alloc-group" onclick="setAllocationMode('group')" class="px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition cursor-pointer">Nhóm</button>
+                        <button type="button" id="btn-alloc-detail" onclick="setAllocationMode('detail')" class="px-2.5 py-1 text-[11px] font-medium rounded-lg text-slate-500 hover:text-slate-900 transition cursor-pointer">Chi tiết</button>
+                    </div>
+                </div>
+                <div class="relative h-48 sm:h-52 w-full flex items-center justify-center">
+                    <canvas id="allocationChart"></canvas>
+                </div>
+                <div id="allocation-legend" class="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]"></div>
+            </div>
+        </section>
+
+        <!-- Monthly Expense Chart -->
+        <section class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                <h2 class="text-sm sm:text-base font-bold text-slate-900">Chi tiêu & Thu nhập qua từng tháng</h2>
+                <div class="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-600">
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Chi tiêu thực tế</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Thu nhập</span>
+                </div>
+            </div>
+            <div class="relative h-56 sm:h-64 w-full">
+                <canvas id="expenseChart"></canvas>
+            </div>
+        </section>
+
+        <!-- THU NHẬP & CHI TIÊU THỰC TẾ -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-amber-50/40">
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-amber-700 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>THU NHẬP</h2>
+                    <p class="text-xs text-slate-500 mt-0.5 pl-4">Tổng thu: <strong id="sum-income" class="text-amber-700">0 ₫</strong></p>
+                </div>
+                <div class="text-right text-xs">
+                    <span class="text-slate-500">Chi tiêu thực tế:</span>
+                    <strong id="calc-actual-expense" class="text-sm font-extrabold text-rose-600 ml-1">--</strong>
+                    <span id="calc-savings-rate" class="hidden sm:inline-block ml-2 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]"></span>
+                </div>
+            </div>
+            <div class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                <div class="flex items-center justify-between gap-3 bg-slate-50/70 border border-slate-200/80 rounded-xl px-4 py-3">
+                    <label for="input-income-salary" class="text-sm font-semibold text-slate-700 shrink-0">Lương</label>
+                    <div class="flex items-center gap-1.5 flex-1 max-w-[180px] justify-end">
+                        <input id="input-income-salary" type="number" step="any" min="0" inputmode="decimal" placeholder="0"
+                            oninput="updateIncomeField('salary', this.value);"
+                            class="w-full px-3 py-1.5 text-sm font-semibold text-right text-amber-700 border border-slate-200 focus:border-amber-500 rounded-lg focus:outline-none bg-white">
+                        <span class="text-xs font-medium text-slate-500 shrink-0">tr</span>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between gap-3 bg-slate-50/70 border border-slate-200/80 rounded-xl px-4 py-3">
+                    <label for="input-income-rent" class="text-sm font-semibold text-slate-700 shrink-0">Tiền cho thuê</label>
+                    <div class="flex items-center gap-1.5 flex-1 max-w-[180px] justify-end">
+                        <input id="input-income-rent" type="number" step="any" min="0" inputmode="decimal" placeholder="0"
+                            oninput="updateIncomeField('rent', this.value);"
+                            class="w-full px-3 py-1.5 text-sm font-semibold text-right text-amber-700 border border-slate-200 focus:border-amber-500 rounded-lg focus:outline-none bg-white">
+                        <span class="text-xs font-medium text-slate-500 shrink-0">tr</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 1. TIỀN MẶT -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-sky-50/30">
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-sky-700 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>1. TIỀN MẶT</h2>
+                    <p class="text-xs text-slate-500 mt-0.5 pl-4">Tổng: <strong id="sum-cash" class="text-sky-700">0 ₫</strong></p>
+                </div>
+                <button type="button" onclick="addItem('cash')" title="Thêm dòng" class="w-9 h-9 flex items-center justify-center text-lg font-bold text-sky-700 bg-sky-100/80 hover:bg-sky-200 active:scale-95 rounded-xl transition cursor-pointer shrink-0">+</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left resp-table">
+                    <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-100">
+                        <tr>
+                            <th class="px-5 py-2.5 font-medium">Tài khoản / Mô tả</th>
+                            <th class="px-5 py-2.5 font-medium text-right w-44">Số dư (tr)</th>
+                            <th class="px-3 py-2.5 w-12"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-cash" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 2. NỢ -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-rose-50/30">
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-rose-700 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>2. NỢ</h2>
+                    <p class="text-xs text-slate-500 mt-0.5 pl-4">Tổng: <strong id="sum-liabilities" class="text-rose-600">0 ₫</strong></p>
+                </div>
+                <button type="button" onclick="addItem('liabilities')" title="Thêm khoản" class="w-9 h-9 flex items-center justify-center text-lg font-bold text-rose-700 bg-rose-100/80 hover:bg-rose-200 active:scale-95 rounded-xl transition cursor-pointer shrink-0">+</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left resp-table">
+                    <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-100">
+                        <tr>
+                            <th class="px-5 py-2.5 font-medium">Khoản phải trả</th>
+                            <th class="px-5 py-2.5 font-medium text-right w-44">Số tiền (tr)</th>
+                            <th class="px-3 py-2.5 w-12"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-liabilities" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 3. TIẾT KIỆM -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-emerald-50/30">
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-emerald-700 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>3. TIẾT KIỆM</h2>
+                    <p class="text-xs text-slate-500 mt-0.5 pl-4">Tổng: <strong id="sum-savings" class="text-emerald-700">0 ₫</strong></p>
+                </div>
+                <button type="button" onclick="addItem('savings')" title="Thêm sổ" class="w-9 h-9 flex items-center justify-center text-lg font-bold text-emerald-700 bg-emerald-100/80 hover:bg-emerald-200 active:scale-95 rounded-xl transition cursor-pointer shrink-0">+</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left resp-table">
+                    <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-100">
+                        <tr>
+                            <th class="px-5 py-2.5 font-medium">Ngân hàng / Tên sổ</th>
+                            <th class="px-3 py-2.5 font-medium text-right w-36">Tiền gốc (tr)</th>
+                            <th class="px-3 py-2.5 font-medium text-right w-24">Lãi (%/năm)</th>
+                            <th class="px-3 py-2.5 font-medium text-right w-36">Đáo hạn</th>
+                            <th class="px-3 py-2.5 w-12"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-savings" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 4. ĐẦU TƯ -->
+        <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-violet-50/30">
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-violet-700 flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-violet-500"></span>4. ĐẦU TƯ</h2>
+                    <p class="text-xs text-slate-500 mt-0.5 pl-4">Tổng: <strong id="sum-investments" class="text-violet-700">0 ₫</strong></p>
+                </div>
+                <button type="button" onclick="addItem('investments')" title="Thêm tài khoản" class="w-9 h-9 flex items-center justify-center text-lg font-bold text-violet-700 bg-violet-100/80 hover:bg-violet-200 active:scale-95 rounded-xl transition cursor-pointer shrink-0">+</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left resp-table">
+                    <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-100">
+                        <tr>
+                            <th class="px-5 py-2.5 font-medium">Tên khoản đầu tư</th>
+                            <th class="px-3 py-2.5 font-medium text-right w-40">Giá trị (tr)</th>
+                            <th class="px-3 py-2.5 w-12"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-investments" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- History Table -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100">
+                <h2 class="text-sm sm:text-base font-bold text-slate-900">Lịch sử</h2>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left resp-table">
+                    <thead class="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-100">
+                        <tr>
+                            <th class="px-4 py-3 font-medium">Tháng</th>
+                            <th class="px-4 py-3 font-medium text-right">Tổng TS</th>
+                            <th class="px-4 py-3 font-medium text-right">Nợ</th>
+                            <th class="px-4 py-3 font-medium text-right">Tài sản ròng</th>
+                            <th class="px-4 py-3 font-medium text-right">Thu nhập</th>
+                            <th class="px-4 py-3 font-medium text-right">Chi tiêu</th>
+                            <th class="px-3 py-3 w-12"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-history" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Cloud Settings Modal -->
+    <div id="cloud-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Kết nối Lưu Online (JSONBin.io)</h3>
+                <button type="button" onclick="closeModal('cloud-modal')" class="text-slate-400 hover:text-slate-600 cursor-pointer text-lg">✕</button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">X-Master-Key (API Key)</label>
+                    <input type="text" id="cloud-api-key" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Bin ID</label>
+                    <input type="text" id="cloud-bin-id" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <p id="cloud-sync-info" class="text-[11px] text-slate-500">Đồng bộ gần nhất: chưa đồng bộ.</p>
+                <p class="text-[11px] text-slate-400">Tự động lưu lên Cloud sau 10 giây kể từ lần chỉnh sửa cuối, hoặc ngay khi bạn rời ứng dụng.</p>
+            </div>
+            <div class="flex flex-wrap justify-end gap-2 pt-2">
+                <button type="button" onclick="manualSyncFromCloud(); closeModal('cloud-modal');" class="px-3.5 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-xl cursor-pointer">Tải từ Cloud</button>
+                <button type="button" onclick="pushToCloud(true, false, true); closeModal('cloud-modal');" class="px-3.5 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl cursor-pointer">Đẩy lên Cloud</button>
+                <button type="button" onclick="saveCloudConfig()" class="px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl cursor-pointer">Lưu cấu hình</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Local Rolling Backup Modal -->
+    <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Khôi phục bản sao lưu gần đây</h3>
+                <button type="button" onclick="closeModal('backup-modal')" class="text-slate-400 hover:text-slate-600 cursor-pointer text-lg">✕</button>
+            </div>
+            <p class="text-xs text-slate-500 leading-relaxed">Hệ thống tự động giữ tối đa <strong>5 bản chụp gần nhất</strong> ngay trên thiết bị của bạn (mỗi ngày 1 bản).</p>
+            <div id="backup-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
+            <div class="flex justify-end gap-2 pt-1">
+                <button type="button" onclick="createManualLocalBackup()" class="px-3.5 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl cursor-pointer">+ Chụp bản mới</button>
+                <button type="button" onclick="closeModal('backup-modal')" class="px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Modal (only opens when user taps menu item) -->
+    <div id="notif-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Nhắc nhở cuối tháng</h3>
+                <button type="button" onclick="closeModal('notif-modal')" class="text-slate-400 hover:text-slate-600 cursor-pointer text-lg">✕</button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                Nội dung thông báo: <strong>“Cập nhật số liệu hằng tháng”</strong> vào lúc <strong>18:00 ngày cuối mỗi tháng</strong>.
+            </p>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700">
+                Trạng thái quyền: <strong id="notif-status-text">Chưa kiểm tra</strong>
+            </div>
+            <div class="flex justify-end gap-2 pt-1">
+                <button type="button" onclick="closeModal('notif-modal')" class="px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer">Đóng</button>
+                <button type="button" onclick="requestNotificationPermission()" class="px-3.5 py-2 text-xs font-semibold text-white bg-amber-500 hover:bg-amber-600 rounded-xl cursor-pointer">Cấp quyền Notification</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Period Confirmation Modal -->
+    <div id="delete-period-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+            <h3 class="text-base font-bold text-slate-900">Xóa dữ liệu tháng <span id="delete-period-label"></span>?</h3>
+            <p class="text-xs text-slate-500">Toàn bộ dữ liệu tiền mặt, nợ, tiết kiệm, đầu tư và thu nhập của tháng này sẽ bị xóa.</p>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeModal('delete-period-modal')" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer">Hủy</button>
+                <button type="button" onclick="confirmDeletePeriod()" class="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl cursor-pointer">Xóa</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overdue Maturity Notification Modal (shown at most once per day on open) -->
+    <div id="maturity-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-amber-600 flex items-center gap-2">⏰ Nhắc nhở đáo hạn tiết kiệm</h3>
+                <button type="button" onclick="closeModal('maturity-modal')" class="text-slate-400 hover:text-slate-600 cursor-pointer text-lg">✕</button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                Các sổ tiết kiệm sau đã <strong>quá ngày đáo hạn</strong>. Bạn có thể kiểm tra và cập nhật lại nếu cần:
+            </p>
+            <ul id="maturity-list" class="space-y-2 max-h-48 overflow-y-auto text-xs text-slate-700"></ul>
+            <div class="flex justify-end pt-1">
+                <button type="button" onclick="closeModal('maturity-modal')" class="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl cursor-pointer">Đã hiểu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Screenshot Scan & Confirm Modal -->
+    <div id="scan-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm">📷</span>
+                    Quét ảnh cập nhật số liệu
+                </h3>
+                <button type="button" onclick="closeModal('scan-modal')" class="text-slate-400 hover:text-slate-600 cursor-pointer text-lg">✕</button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-4 flex-1">
+                <!-- Step 1: API Key & Image Picker -->
+                <div id="scan-step-upload" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Gemini API Key cá nhân (lưu riêng trên máy bạn)</label>
+                        <div class="flex gap-2">
+                            <input type="password" id="gemini-api-key-input" placeholder="Dán API Key từ Google AI Studio..."
+                                class="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <button type="button" onclick="saveGeminiKey()" class="px-3.5 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl cursor-pointer shrink-0">Lưu key</button>
+                        </div>
+                    </div>
+
+                    <label class="block border-2 border-dashed border-indigo-200 hover:border-indigo-400 bg-indigo-50/40 rounded-2xl p-6 text-center cursor-pointer transition">
+                        <input type="file" id="scan-file-input" accept="image/*" multiple onchange="handleScanFiles(event)" class="hidden">
+                        <p class="text-sm font-bold text-indigo-700">Chọn 1 hoặc nhiều ảnh chụp màn hình</p>
+                        <p class="text-xs text-slate-500 mt-1">Hỗ trợ Techcombank, Vietcombank và các app ngân hàng/đầu tư khác</p>
+                    </label>
+
+                    <div id="scan-preview-strip" class="flex flex-wrap gap-2"></div>
+
+                    <div id="scan-loading" class="hidden py-4 text-center space-y-2">
+                        <div class="w-7 h-7 border-3 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto"></div>
+                        <p class="text-xs font-medium text-slate-600">Đang phân tích ảnh & kiểm tra trùng lặp...</p>
+                    </div>
+                </div>
+
+                <!-- Step 2: Review & Confirm -->
+                <div id="scan-step-review" class="hidden space-y-3">
+                    <div id="scan-warning-box" class="hidden bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-3.5 py-2.5 text-xs leading-relaxed"></div>
+                    <p class="text-xs text-slate-500">Kiểm tra, bỏ tick dòng không muốn cập nhật, hoặc sửa nhanh trước khi lưu vào tháng <strong id="scan-target-month"></strong>:</p>
+                    <div id="scan-review-list" class="space-y-2.5"></div>
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 border-t border-slate-100 bg-slate-50 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <button type="button" id="btn-scan-reset" onclick="resetScanModal()" class="hidden px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-200/70 rounded-xl cursor-pointer">← Chọn ảnh khác</button>
+                <div class="flex items-center gap-2 ml-auto">
+                    <button type="button" onclick="closeModal('scan-modal')" class="px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-200/70 rounded-xl cursor-pointer">Hủy</button>
+                    <button type="button" id="btn-scan-analyze" onclick="analyzeSelectedScreenshots()" class="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl cursor-pointer disabled:opacity-50" disabled>Phân tích ảnh</button>
+                    <button type="button" id="btn-scan-apply" onclick="applyScannedItems()" class="hidden px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl cursor-pointer">Xác nhận cập nhật</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+            <span id="toast-icon">✅</span>
+            <span id="toast-msg">Thông báo</span>
+        </div>
+    </div>
+
+    <script>
+        // --- Constants & Default Cloud Config ---
+        const STORAGE_KEY = 'my_money_simple_data_v2';
+        const BACKUPS_KEY = 'my_money_backups_v1';
+        const LAST_SYNC_KEY = 'my_money_last_synced_at_v1';
+        const CLOUD_CONFIG_KEY = 'my_money_cloud_config_v1';
+        const AUTO_COPY_MONTH_KEY = 'my_money_auto_copied_month_v1';
+        const LAST_NOTIF_MONTH_KEY = 'my_money_last_notif_month_v1';
+        const LAST_MATURITY_ALERT_KEY = 'my_money_last_maturity_alert_v1';
+        const LOCAL_DIRTY_KEY = 'my_money_local_dirty_v1';
+        const GEMINI_KEY_STORAGE = 'my_money_gemini_api_key_v1';
+        const CLOUD_DEBOUNCE_MS = 10000; // 10 seconds to reduce JSONBin queries
+
+        const DEFAULT_API_KEY = '$2a$10$tkbT5xsWyAqMfpz1ykjF6uUMC6Utc6ajgd6F0JEYTuVOkKjoPVR3a';
+        const DEFAULT_BIN_ID = '6b2e913d27a63f3294d9f13e';
+        const DEFAULT_GEMINI_API_KEY = 'AQ.Ab8RN6JyUSVkVsYWXdJ-9TOXgopD1XAp0wIcTIYiU0pN4jtp3A';
+
+        function getCurrentMonthKey() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        let state = { periods: {}, updatedAt: 0 };
+        let currentPeriod = getCurrentMonthKey();
+        let overviewChart = null;
+        let allocationChart = null;
+        let expenseChart = null;
+        let allocationMode = 'group'; // 'group' | 'detail'
+        let cloudPushTimer = null;
+        let pendingDeleteKey = null;
+
+        function setAllocationMode(mode) {
+            allocationMode = mode;
+            const bg = document.getElementById('btn-alloc-group');
+            const bd = document.getElementById('btn-alloc-detail');
+            if (bg && bd) {
+                if (mode === 'group') {
+                    bg.className = 'px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition cursor-pointer';
+                    bd.className = 'px-2.5 py-1 text-[11px] font-medium rounded-lg text-slate-500 hover:text-slate-900 transition cursor-pointer';
+                } else {
+                    bd.className = 'px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition cursor-pointer';
+                    bg.className = 'px-2.5 py-1 text-[11px] font-medium rounded-lg text-slate-500 hover:text-slate-900 transition cursor-pointer';
+                }
+            }
+            renderAllocationChart();
+        }
+
+        function formatPeriodLabel(key) {
+            const [y, m] = key.split('-');
+            return `T${m}/${y}`;
+        }
+
+        function shiftPeriod(delta) {
+            const [y, m] = currentPeriod.split('-').map(Number);
+            const d = new Date(y, m - 1 + delta, 1);
+            currentPeriod = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            ensurePeriod(currentPeriod);
+            renderAll();
+        }
+
+        function goToPeriod(key) {
+            currentPeriod = key;
+            ensurePeriod(currentPeriod);
+            renderAll();
+        }
+
+        function getPreviousPeriod(periodKey) {
+            const keys = Object.keys(state.periods)
+                .filter(k => k < periodKey && !isPeriodEmpty(k))
+                .sort();
+            return keys.length ? keys[keys.length - 1] : null;
+        }
+
+        // --- Formatting Helpers ---
+        function fmtVND(num) {
+            return Math.round(num || 0).toLocaleString('vi-VN') + ' ₫';
+        }
+
+        function fmtShort(num) {
+            const n = Number(num) || 0;
+            const abs = Math.abs(n);
+            if (abs >= 1e9) return (n / 1e9).toFixed(2) + ' tỷ';
+            if (abs >= 1e6) return (n / 1e6).toFixed(1) + ' tr';
+            if (abs >= 1e3) return (n / 1e3).toFixed(0) + 'k';
+            return String(Math.round(n));
+        }
+
+        function fmtCompactMobile(num) {
+            const n = Number(num) || 0;
+            const abs = Math.abs(n);
+            const sign = n < 0 ? '-' : '';
+            if (abs >= 1e9) {
+                const v = (abs / 1e9).toFixed(2).replace(/\.?0+$/, '');
+                return `${sign}${v}tỷ`;
+            }
+            if (abs >= 1e6) {
+                const v = (abs / 1e6).toFixed(2).replace(/\.?0+$/, '');
+                return `${sign}${v}tr`;
+            }
+            if (abs >= 1e3) {
+                return `${sign}${Math.round(abs / 1e3)}k`;
+            }
+            return `${sign}${Math.round(abs)}₫`;
+        }
+
+        function fmtDisplay(num) {
+            return window.innerWidth <= 640 ? fmtCompactMobile(num) : fmtVND(num);
+        }
+
+        function fmtMillionInput(vndValue) {
+            const v = Number(vndValue) || 0;
+            if (!v) return '';
+            const mil = v / 1e6;
+            return Number.isInteger(mil) ? String(mil) : String(parseFloat(mil.toFixed(3)));
+        }
+
+        function parseMillionInput(val) {
+            const n = parseFloat(String(val).replace(',', '.'));
+            return isNaN(n) || n < 0 ? 0 : Math.round(n * 1e6);
+        }
+
+        function formatSyncTime(ts) {
+            if (!ts) return 'chưa đồng bộ';
+            const d = new Date(Number(ts));
+            if (isNaN(d.getTime())) return 'chưa đồng bộ';
+            const pad = (n) => String(n).padStart(2, '0');
+            const now = new Date();
+            const isToday = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+            const timeStr = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            return isToday ? `${timeStr} hôm nay` : `${timeStr} ngày ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+        }
+
+        function updateLastSyncedUI() {
+            const el = document.getElementById('cloud-sync-info');
+            if (!el) return;
+            const ts = localStorage.getItem(LAST_SYNC_KEY);
+            el.textContent = `Đồng bộ gần nhất: ${formatSyncTime(ts)}.`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text || '';
+            return div.innerHTML;
+        }
+
+        function showToast(msg, icon = '✅') {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            document.getElementById('toast-icon').textContent = icon;
+            t.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                t.classList.add('translate-y-20', 'opacity-0');
+            }, 2600);
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        // --- Toolbar Menu ---
+        function toggleToolbarMenu(event) {
+            event.stopPropagation();
+            const menu = document.getElementById('toolbar-menu-dropdown');
+            menu.classList.toggle('hidden');
+        }
+
+        function closeToolbarMenu() {
+            const menu = document.getElementById('toolbar-menu-dropdown');
+            if (menu) menu.classList.add('hidden');
+        }
+
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('toolbar-menu-dropdown');
+            const btn = document.getElementById('btn-toolbar-menu');
+            if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && !btn.contains(e.target)) {
+                menu.classList.add('hidden');
+            }
+        });
+
+        // --- State, Per-Period Merge & Rolling Backup ---
+        function countNonEmptyPeriods(s) {
+            if (!s || !s.periods) return 0;
+            return Object.keys(s.periods).filter(k => !isPeriodEmptyObj(s.periods[k])).length;
+        }
+
+        function isPeriodEmptyObj(p) {
+            if (!p) return true;
+            const totalIncome = (Number(p.income?.salary) || 0) + (Number(p.income?.rent) || 0);
+            const len = (Array.isArray(p.cash) ? p.cash.length : 0)
+                + (Array.isArray(p.liabilities) ? p.liabilities.length : 0)
+                + (Array.isArray(p.savings) ? p.savings.length : 0)
+                + (Array.isArray(p.investments) ? p.investments.length : 0);
+            return len === 0 && totalIncome === 0;
+        }
+
+        function normalizeState(raw) {
+            const safe = raw && typeof raw === 'object' ? raw : { periods: {} };
+            if (!safe.periods || typeof safe.periods !== 'object') safe.periods = {};
+            if (typeof safe.updatedAt !== 'number') safe.updatedAt = 0;
+            Object.keys(safe.periods).forEach(k => {
+                const p = safe.periods[k] || {};
+                p.cash = Array.isArray(p.cash) ? p.cash : [];
+                p.liabilities = Array.isArray(p.liabilities) ? p.liabilities : [];
+                p.savings = Array.isArray(p.savings) ? p.savings : [];
+                p.investments = Array.isArray(p.investments) ? p.investments : [];
+                p.income = (p.income && typeof p.income === 'object')
+                    ? { salary: Number(p.income.salary) || 0, rent: Number(p.income.rent) || 0 }
+                    : { salary: 0, rent: 0 };
+                p.updatedAt = typeof p.updatedAt === 'number' ? p.updatedAt : (safe.updatedAt || 0);
+                // Merge legacy bonds into investments automatically
+                if (Array.isArray(p.bonds) && p.bonds.length > 0) {
+                    p.bonds.forEach(b => {
+                        p.investments.push({
+                            id: b.id || ('inv_' + Math.random().toString(36).slice(2, 8)),
+                            type: 'Trái phiếu',
+                            name: b.name || '',
+                            amount: Number(b.amount) || 0,
+                            note: b.note || ''
+                        });
+                    });
+                    delete p.bonds;
+                }
+                p.investments.forEach(inv => {
+                    if (!inv.type) {
+                        inv.type = (inv.name && inv.name.toLowerCase().includes('trái phiếu')) ? 'Trái phiếu' : 'Quỹ';
+                    }
+                });
+                safe.periods[k] = p;
+            });
+            return safe;
+        }
+
+        function mergeStatesByPeriod(localState, cloudState) {
+            const merged = { periods: {}, updatedAt: Math.max(Number(localState.updatedAt) || 0, Number(cloudState.updatedAt) || 0) };
+            const allKeys = new Set([
+                ...Object.keys(localState.periods || {}),
+                ...Object.keys(cloudState.periods || {})
+            ]);
+            let localNewerCount = 0;
+
+            allKeys.forEach(k => {
+                const lp = localState.periods?.[k];
+                const cp = cloudState.periods?.[k];
+                if (lp && !cp) {
+                    merged.periods[k] = JSON.parse(JSON.stringify(lp));
+                    if (!isPeriodEmptyObj(lp)) localNewerCount++;
+                } else if (!lp && cp) {
+                    merged.periods[k] = JSON.parse(JSON.stringify(cp));
+                } else if (lp && cp) {
+                    const lt = Number(lp.updatedAt) || 0;
+                    const ct = Number(cp.updatedAt) || 0;
+                    if (lt > ct) {
+                        merged.periods[k] = JSON.parse(JSON.stringify(lp));
+                        localNewerCount++;
+                    } else if (ct > lt) {
+                        merged.periods[k] = JSON.parse(JSON.stringify(cp));
+                    } else {
+                        // Same timestamp: keep whichever has data if one is empty
+                        if (!isPeriodEmptyObj(lp) && isPeriodEmptyObj(cp)) {
+                            merged.periods[k] = JSON.parse(JSON.stringify(lp));
+                            localNewerCount++;
+                        } else {
+                            merged.periods[k] = JSON.parse(JSON.stringify(cp));
+                        }
+                    }
+                }
+            });
+
+            return { merged: normalizeState(merged), localNewerCount };
+        }
+
+        function getRollingBackups() {
+            try {
+                const raw = localStorage.getItem(BACKUPS_KEY);
+                const list = raw ? JSON.parse(raw) : [];
+                return Array.isArray(list) ? list : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveRollingBackup(force = false) {
+            const nonEmpty = countNonEmptyPeriods(state);
+            if (nonEmpty === 0) return;
+            const now = new Date();
+            const dayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            let backups = getRollingBackups();
+            if (!force && backups.some(b => b.dayKey === dayKey)) return;
+
+            backups.unshift({
+                id: 'bk_' + Date.now(),
+                dayKey,
+                createdAt: Date.now(),
+                periodCount: nonEmpty,
+                data: JSON.parse(JSON.stringify(state))
+            });
+            backups = backups.slice(0, 5);
+            try {
+                localStorage.setItem(BACKUPS_KEY, JSON.stringify(backups));
+            } catch (e) {
+                console.warn('saveRollingBackup failed:', e);
+            }
+        }
+
+        function openBackupModal() {
+            const listEl = document.getElementById('backup-list');
+            const backups = getRollingBackups();
+            if (!backups.length) {
+                listEl.innerHTML = `<p class="text-center text-xs text-slate-400 py-5">Chưa có bản sao lưu tự động nào trên máy.</p>`;
+            } else {
+                listEl.innerHTML = backups.map(b => `
+                    <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-slate-800 truncate">${formatSyncTime(b.createdAt)}</p>
+                            <p class="text-[11px] text-slate-500">${b.periodCount || 0} tháng có dữ liệu</p>
+                        </div>
+                        <button type="button" onclick="restoreBackup('${b.id}')" class="px-3 py-1.5 text-[11px] font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg cursor-pointer shrink-0">Khôi phục</button>
+                    </div>
+                `).join('');
+            }
+            document.getElementById('backup-modal').classList.remove('hidden');
+        }
+
+        function createManualLocalBackup() {
+            saveRollingBackup(true);
+            openBackupModal();
+            showToast('Đã chụp bản sao lưu mới trên máy');
+        }
+
+        function restoreBackup(id) {
+            const backups = getRollingBackups();
+            const found = backups.find(b => b.id === id);
+            if (!found || !found.data) return;
+            state = normalizeState(found.data);
+            state.updatedAt = Date.now();
+            Object.keys(state.periods).forEach(k => {
+                state.periods[k].updatedAt = state.updatedAt;
+            });
+            ensurePeriod(currentPeriod);
+            saveState();
+            renderAll();
+            closeModal('backup-modal');
+            showToast('Đã khôi phục bản sao lưu thành công');
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    state = normalizeState(JSON.parse(raw));
+                }
+            } catch (e) {
+                console.error('loadState error:', e);
+                state = { periods: {}, updatedAt: 0 };
+            }
+            ensurePeriod(currentPeriod);
+            saveRollingBackup(false);
+        }
+
+        function touchPeriod(key) {
+            const now = Date.now();
+            const p = ensurePeriod(key);
+            p.updatedAt = now;
+            state.updatedAt = now;
+        }
+
+        function saveState(skipCloud = false) {
+            try {
+                if (!skipCloud) {
+                    state.updatedAt = Date.now();
+                    localStorage.setItem(LOCAL_DIRTY_KEY, '1');
+                }
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                saveRollingBackup(false);
+            } catch (e) {
+                console.error('saveState error:', e);
+            }
+            if (!skipCloud) {
+                if (!navigator.onLine) {
+                    setCloudBadge('Lưu local', 'amber');
+                } else {
+                    setCloudBadge('Chờ đồng bộ', 'amber');
+                }
+                clearTimeout(cloudPushTimer);
+                cloudPushTimer = setTimeout(() => pushToCloud(false), CLOUD_DEBOUNCE_MS);
+            }
+        }
+
+        function ensurePeriod(key) {
+            if (!state.periods[key]) {
+                state.periods[key] = { cash: [], liabilities: [], savings: [], investments: [], income: { salary: 0, rent: 0 }, updatedAt: 0 };
+            } else {
+                if (!state.periods[key].income || typeof state.periods[key].income !== 'object') {
+                    state.periods[key].income = { salary: 0, rent: 0 };
+                }
+                if (typeof state.periods[key].updatedAt !== 'number') {
+                    state.periods[key].updatedAt = 0;
+                }
+            }
+            return state.periods[key];
+        }
+
+        function isPeriodEmpty(key) {
+            return isPeriodEmptyObj(state.periods[key]);
+        }
+
+        function calcPeriodTotals(key) {
+            const p = ensurePeriod(key);
+            const sumCash = p.cash.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+            const sumLiabilities = p.liabilities.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+            const sumSavings = p.savings.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+            const sumInvestments = p.investments.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+            const totalAssets = sumCash + sumSavings + sumInvestments;
+            const netWorth = totalAssets - sumLiabilities;
+            const salary = Number(p.income?.salary) || 0;
+            const rent = Number(p.income?.rent) || 0;
+            const totalIncome = salary + rent;
+            return { sumCash, sumLiabilities, sumSavings, sumInvestments, totalAssets, netWorth, salary, rent, totalIncome };
+        }
+
+        // --- Auto Copy Previous Month (once per new month, ONLY if empty) ---
+        function autoCopyFromPreviousMonthIfNeeded() {
+            const key = getCurrentMonthKey();
+            if (!isPeriodEmpty(key)) return;
+            const alreadyCopied = localStorage.getItem(AUTO_COPY_MONTH_KEY);
+            if (alreadyCopied === key) return;
+
+            const prevKey = getPreviousPeriod(key);
+            if (!prevKey) return;
+
+            const src = state.periods[prevKey];
+            state.periods[key] = JSON.parse(JSON.stringify(src));
+            touchPeriod(key);
+            localStorage.setItem(AUTO_COPY_MONTH_KEY, key);
+            saveState();
+            showToast(`Đã tự động sao chép từ ${formatPeriodLabel(prevKey)}`);
+        }
+
+        function copyFromPreviousMonth() {
+            const prevKey = getPreviousPeriod(currentPeriod);
+            if (!prevKey) {
+                showToast('Không có tháng trước để sao chép', '⚠️');
+                return;
+            }
+            state.periods[currentPeriod] = JSON.parse(JSON.stringify(state.periods[prevKey]));
+            touchPeriod(currentPeriod);
+            localStorage.setItem(AUTO_COPY_MONTH_KEY, currentPeriod);
+            saveState();
+            renderAll();
+            showToast(`Đã sao chép từ ${formatPeriodLabel(prevKey)}`);
+        }
+
+        // --- CRUD ---
+        function addItem(section) {
+            const p = ensurePeriod(currentPeriod);
+            const id = section.slice(0, 3) + '_' + Date.now() + '_' + Math.floor(Math.random() * 100);
+            if (section === 'savings') {
+                p[section].push({ id, name: '', amount: 0, rate: '', maturity: '' });
+            } else if (section === 'investments') {
+                p[section].push({ id, type: 'Quỹ', name: '', amount: 0, note: '' });
+            } else {
+                p[section].push({ id, name: '', amount: 0 });
+            }
+            touchPeriod(currentPeriod);
+            saveState();
+            renderAll();
+        }
+
+        function deleteItem(section, id) {
+            const p = ensurePeriod(currentPeriod);
+            p[section] = p[section].filter(x => x.id !== id);
+            touchPeriod(currentPeriod);
+            saveState();
+            renderAll();
+        }
+
+        function updateField(section, id, field, value, isMillion = false) {
+            const p = ensurePeriod(currentPeriod);
+            const item = p[section].find(x => x.id === id);
+            if (!item) return;
+            item[field] = isMillion ? parseMillionInput(value) : value;
+            touchPeriod(currentPeriod);
+            saveState();
+            updateSummaryAndChartsOnly();
+        }
+
+        function updateIncomeField(field, value) {
+            const p = ensurePeriod(currentPeriod);
+            p.income[field] = parseMillionInput(value);
+            touchPeriod(currentPeriod);
+            saveState();
+            updateSummaryAndChartsOnly();
+        }
+
+        function askDeletePeriod(key) {
+            pendingDeleteKey = key;
+            document.getElementById('delete-period-label').textContent = formatPeriodLabel(key);
+            document.getElementById('delete-period-modal').classList.remove('hidden');
+        }
+
+        function confirmDeletePeriod() {
+            if (!pendingDeleteKey) return;
+            delete state.periods[pendingDeleteKey];
+            if (currentPeriod === pendingDeleteKey) ensurePeriod(currentPeriod);
+            pendingDeleteKey = null;
+            closeModal('delete-period-modal');
+            saveState();
+            renderAll();
+            showToast('Đã xóa dữ liệu tháng');
+        }
+
+        // --- Cloud Sync (JSONBin.io) ---
+        function getCloudConfig() {
+            try {
+                const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
+                if (raw) {
+                    const c = JSON.parse(raw);
+                    if (c.apiKey && c.binId) return c;
+                }
+            } catch (e) {}
+            return { apiKey: DEFAULT_API_KEY, binId: DEFAULT_BIN_ID };
+        }
+
+        function setCloudBadge(text, color) {
+            const btn = document.getElementById('btn-cloud-status');
+            const dot = document.getElementById('cloud-dot');
+            const label = document.getElementById('cloud-btn-text');
+            label.textContent = text;
+            const base = 'inline-flex items-center gap-1.5 px-3 py-2.5 min-h-[40px] text-xs font-semibold rounded-xl border active:scale-95 transition cursor-pointer';
+            if (color === 'emerald') {
+                btn.className = `${base} border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100`;
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+            } else if (color === 'amber') {
+                btn.className = `${base} border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100`;
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+            } else {
+                btn.className = `${base} border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100`;
+                dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+            }
+        }
+
+        function openCloudModal() {
+            const cfg = getCloudConfig();
+            document.getElementById('cloud-api-key').value = cfg.apiKey;
+            document.getElementById('cloud-bin-id').value = cfg.binId;
+            updateLastSyncedUI();
+            document.getElementById('cloud-modal').classList.remove('hidden');
+        }
+
+        function saveCloudConfig() {
+            const apiKey = document.getElementById('cloud-api-key').value.trim();
+            const binId = document.getElementById('cloud-bin-id').value.trim();
+            if (!apiKey || !binId) {
+                showToast('Vui lòng nhập đầy đủ API Key & Bin ID', '⚠️');
+                return;
+            }
+            localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify({ apiKey, binId }));
+            closeModal('cloud-modal');
+            showToast('Đã lưu cấu hình Cloud');
+            manualSyncFromCloud();
+        }
+
+        async function autoSyncFromCloud() {
+            const { apiKey, binId } = getCloudConfig();
+            if (!apiKey || !binId) {
+                autoCopyFromPreviousMonthIfNeeded();
+                renderAll();
+                checkOverdueSavingsMaturity();
+                return;
+            }
+            const isLocalDirty = localStorage.getItem(LOCAL_DIRTY_KEY) === '1';
+
+            if (!navigator.onLine) {
+                setCloudBadge(isLocalDirty ? 'Chờ đồng bộ' : 'Offline', isLocalDirty ? 'amber' : 'rose');
+                autoCopyFromPreviousMonthIfNeeded();
+                renderAll();
+                checkOverdueSavingsMaturity();
+                return;
+            }
+
+            setCloudBadge('Đang đồng bộ...', 'amber');
+            try {
+                const res = await fetch(`https://api.jsonbin.io/v3/b/${binId}/latest`, {
+                    headers: { 'X-Master-Key': apiKey }
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
+                if (data && data.record) {
+                    const cloudState = normalizeState(data.record);
+                    const { merged, localNewerCount } = mergeStatesByPeriod(state, cloudState);
+                    state = merged;
+                    ensurePeriod(currentPeriod);
+
+                    if (localNewerCount > 0 || isLocalDirty) {
+                        saveState(true);
+                        await pushToCloud(false);
+                    } else {
+                        localStorage.setItem(LOCAL_DIRTY_KEY, '0');
+                        localStorage.setItem(LAST_SYNC_KEY, String(Date.now()));
+                        updateLastSyncedUI();
+                        saveState(true);
+                        setCloudBadge('Online ✓', 'emerald');
+                    }
+                }
+            } catch (e) {
+                console.warn('Cloud fetch failed:', e);
+                setCloudBadge(isLocalDirty ? 'Chờ đồng bộ' : 'Offline', isLocalDirty ? 'amber' : 'rose');
+            }
+            autoCopyFromPreviousMonthIfNeeded();
+            renderAll();
+            checkOverdueSavingsMaturity();
+        }
+
+        async function manualSyncFromCloud() {
+            await autoSyncFromCloud();
+            showToast('Đã đồng bộ dữ liệu với Cloud');
+        }
+
+        async function pushToCloud(showMessage = false, isKeepAlive = false, forceOverwrite = false) {
+            const { apiKey, binId } = getCloudConfig();
+            if (!apiKey || !binId) return;
+            if (!navigator.onLine) {
+                setCloudBadge('Chờ đồng bộ', 'amber');
+                if (showMessage) showToast('Đang ngoại tuyến — đã lưu tạm trên máy', '⚠️');
+                return;
+            }
+
+            // Safety guard: block accidental empty overwrite unless explicitly confirmed
+            const localCount = countNonEmptyPeriods(state);
+            if (!forceOverwrite && localCount === 0) {
+                console.warn('Blocked empty push to Cloud for safety.');
+                if (showMessage) {
+                    const ok = confirm('Dữ liệu hiện tại trên máy đang TRỐNG. Bạn có chắc muốn ghi đè rỗng lên Cloud không?');
+                    if (ok) return pushToCloud(true, false, true);
+                }
+                setCloudBadge('Chặn ghi rỗng', 'rose');
+                return;
+            }
+
+            const snapshotTime = Number(state.updatedAt) || 0;
+            if (!isKeepAlive) setCloudBadge('Đang lưu...', 'amber');
+            try {
+                const res = await fetch(`https://api.jsonbin.io/v3/b/${binId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Master-Key': apiKey
+                    },
+                    body: JSON.stringify(state),
+                    keepalive: Boolean(isKeepAlive)
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                if ((Number(state.updatedAt) || 0) <= snapshotTime) {
+                    localStorage.setItem(LOCAL_DIRTY_KEY, '0');
+                    localStorage.setItem(LAST_SYNC_KEY, String(Date.now()));
+                    updateLastSyncedUI();
+                    setCloudBadge('Online ✓', 'emerald');
+                }
+                if (showMessage) showToast('Đã lưu dữ liệu lên Cloud');
+            } catch (e) {
+                console.warn('Cloud push failed:', e);
+                if (!isKeepAlive) setCloudBadge('Chờ đồng bộ', 'amber');
+                if (showMessage) showToast('Chưa kết nối được Cloud — dữ liệu đã lưu an toàn trên máy', '⚠️');
+            }
+        }
+
+        function flushPendingCloudSync() {
+            if (localStorage.getItem(LOCAL_DIRTY_KEY) === '1' && navigator.onLine) {
+                clearTimeout(cloudPushTimer);
+                pushToCloud(false, true, false);
+            }
+        }
+
+        // --- Export / Import JSON ---
+        function exportJSON() {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `my_money_${getCurrentMonthKey()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Đã xuất file sao lưu');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    state = normalizeState(parsed);
+                    ensurePeriod(currentPeriod);
+                    saveState();
+                    renderAll();
+                    showToast('Đã nhập file sao lưu thành công');
+                } catch (err) {
+                    showToast('File không hợp lệ', '⚠️');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // --- End-of-Month Notification (Manual permission modal, silent check) ---
+        function updateNotifStatusUI() {
+            const el = document.getElementById('notif-status-text');
+            if (!el) return;
+            if (!('Notification' in window)) {
+                el.textContent = 'Trình duyệt không hỗ trợ Notification';
+                return;
+            }
+            if (Notification.permission === 'granted') el.textContent = 'Đã cấp quyền ✓';
+            else if (Notification.permission === 'denied') el.textContent = 'Đã bị chặn (hãy bật trong Cài đặt)';
+            else el.textContent = 'Chưa cấp quyền';
+        }
+
+        function openNotificationModal() {
+            updateNotifStatusUI();
+            document.getElementById('notif-modal').classList.remove('hidden');
+        }
+
+        async function requestNotificationPermission() {
+            if (!('Notification' in window)) {
+                showToast('Trình duyệt không hỗ trợ Notification', '⚠️');
+                return;
+            }
+            try {
+                const perm = await Notification.requestPermission();
+                updateNotifStatusUI();
+                if (perm === 'granted') {
+                    showToast('Đã bật nhắc nhở cuối tháng!');
+                    checkEndOfMonthNotification();
+                } else {
+                    showToast('Bạn chưa cấp quyền thông báo', '⚠️');
+                }
+            } catch (e) {
+                showToast('Không thể xin quyền thông báo', '⚠️');
+            }
+        }
+
+        function checkEndOfMonthNotification() {
+            if (!('Notification' in window) || Notification.permission !== 'granted') return;
+            const now = new Date();
+            const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+            const monthKey = getCurrentMonthKey();
+            if (now.getDate() === lastDay && now.getHours() >= 18) {
+                if (localStorage.getItem(LAST_NOTIF_MONTH_KEY) !== monthKey) {
+                    new Notification('My Money', { body: 'Cập nhật số liệu hằng tháng' });
+                    localStorage.setItem(LAST_NOTIF_MONTH_KEY, monthKey);
+                }
+            }
+        }
+
+        // --- Maturity Date Helpers & Once-Per-Day Overdue Alert ---
+        function normalizeDateToISO(val) {
+            if (!val) return '';
+            const s = String(val).trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+            const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+            if (m) {
+                return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+            }
+            return '';
+        }
+
+        function formatDateDisplay(val) {
+            const iso = normalizeDateToISO(val);
+            if (!iso) return val || '';
+            const [y, m, d] = iso.split('-');
+            return `${d}/${m}/${y}`;
+        }
+
+        function checkOverdueSavingsMaturity() {
+            const now = new Date();
+            const todayISO = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            if (localStorage.getItem(LAST_MATURITY_ALERT_KEY) === todayISO) return;
+
+            const p = ensurePeriod(currentPeriod);
+            const overdue = (p.savings || []).filter(item => {
+                const iso = normalizeDateToISO(item.maturity);
+                return iso && iso < todayISO;
+            });
+
+            if (overdue.length === 0) return;
+
+            const listEl = document.getElementById('maturity-list');
+            if (listEl) {
+                listEl.innerHTML = overdue.map(item => `
+                    <li class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+                        <span class="font-semibold text-slate-800 truncate">${escapeHtml(item.name || 'Sổ tiết kiệm')}</span>
+                        <span class="text-rose-600 font-semibold shrink-0">${formatDateDisplay(item.maturity)}</span>
+                    </li>
+                `).join('');
+            }
+            document.getElementById('maturity-modal').classList.remove('hidden');
+            localStorage.setItem(LAST_MATURITY_ALERT_KEY, todayISO);
+        }
+
+        // --- AI Screenshot Scan & Confirm ---
+        let selectedScanImages = [];
+        let scannedProposals = [];
+        let scanWarningText = '';
+
+        function openScanModal() {
+            const savedKey = localStorage.getItem(GEMINI_KEY_STORAGE) || DEFAULT_GEMINI_API_KEY;
+            const keyInput = document.getElementById('gemini-api-key-input');
+            if (keyInput) keyInput.value = savedKey;
+            resetScanModal();
+            document.getElementById('scan-modal').classList.remove('hidden');
+        }
+
+        function saveGeminiKey() {
+            const val = document.getElementById('gemini-api-key-input').value.trim();
+            if (!val) {
+                localStorage.removeItem(GEMINI_KEY_STORAGE);
+                showToast('Đã xóa Gemini API Key', '⚠️');
+                return;
+            }
+            localStorage.setItem(GEMINI_KEY_STORAGE, val);
+            showToast('Đã lưu Gemini API Key trên máy');
+        }
+
+        function resetScanModal() {
+            selectedScanImages = [];
+            scannedProposals = [];
+            scanWarningText = '';
+            const fileInput = document.getElementById('scan-file-input');
+            if (fileInput) fileInput.value = '';
+            document.getElementById('scan-preview-strip').innerHTML = '';
+            document.getElementById('scan-step-upload').classList.remove('hidden');
+            document.getElementById('scan-step-review').classList.add('hidden');
+            document.getElementById('scan-loading').classList.add('hidden');
+            document.getElementById('scan-warning-box').classList.add('hidden');
+            document.getElementById('btn-scan-reset').classList.add('hidden');
+            document.getElementById('btn-scan-apply').classList.add('hidden');
+            const btnAnalyze = document.getElementById('btn-scan-analyze');
+            btnAnalyze.classList.remove('hidden');
+            btnAnalyze.disabled = true;
+        }
+
+        function handleScanFiles(event) {
+            const files = Array.from(event.target.files || []);
+            if (!files.length) return;
+            selectedScanImages = [];
+            const strip = document.getElementById('scan-preview-strip');
+            strip.innerHTML = '';
+
+            let loaded = 0;
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const dataUrl = e.target.result;
+                    const base64 = dataUrl.split(',')[1];
+                    selectedScanImages.push({
+                        mimeType: file.type || 'image/jpeg',
+                        data: base64,
+                        preview: dataUrl
+                    });
+                    const img = document.createElement('img');
+                    img.src = dataUrl;
+                    img.className = 'w-16 h-20 object-cover rounded-lg border border-slate-200 shadow-xs';
+                    strip.appendChild(img);
+                    loaded++;
+                    if (loaded === files.length) {
+                        document.getElementById('btn-scan-analyze').disabled = false;
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function analyzeSelectedScreenshots() {
+            const apiKey = (document.getElementById('gemini-api-key-input').value.trim() || localStorage.getItem(GEMINI_KEY_STORAGE) || DEFAULT_GEMINI_API_KEY).trim();
+            if (!apiKey) {
+                showToast('Vui lòng dán Gemini API Key trước', '⚠️');
+                return;
+            }
+            if (!selectedScanImages.length) {
+                showToast('Vui lòng chọn ít nhất 1 ảnh', '⚠️');
+                return;
+            }
+            localStorage.setItem(GEMINI_KEY_STORAGE, apiKey);
+
+            const loading = document.getElementById('scan-loading');
+            const btnAnalyze = document.getElementById('btn-scan-analyze');
+            loading.classList.remove('hidden');
+            btnAnalyze.disabled = true;
+
+            const curP = ensurePeriod(currentPeriod);
+            const existingSummary = {
+                cash: curP.cash.map(x => x.name).filter(Boolean),
+                liabilities: curP.liabilities.map(x => x.name).filter(Boolean),
+                savings: curP.savings.map(x => x.name).filter(Boolean),
+                investments: curP.investments.map(x => `${x.type || 'Quỹ'}: ${x.name}`).filter(Boolean)
+            };
+
+            const prompt = `Bạn là trợ lý tài chính cá nhân. Hãy đọc tất cả ảnh chụp màn hình ứng dụng ngân hàng/đầu tư Việt Nam dưới đây và trích xuất các khoản tài sản/nợ.
+
+Danh sách các mục ĐANG CÓ trong tháng hiện tại (ưu tiên khớp đúng tên đang có để cập nhật, tránh tạo dòng mới):
+${JSON.stringify(existingSummary)}
+
+Quy tắc bắt buộc:
+1. section chỉ được là một trong: "cash" (Tiền mặt/Tài khoản thanh toán), "liabilities" (Nợ/Thẻ tín dụng), "savings" (Tiết kiệm), "investments" (Đầu tư: Quỹ, Trái phiếu, CCTG).
+2. type chỉ dùng cho investments: "Quỹ", "Trái phiếu", hoặc "CCTG" (các section khác để "").
+3. amount là số nguyên đơn vị VNĐ (ví dụ "26.01 Tr" => 26010000, "140 Tr" => 140000000, "1,432,545 VND" => 1432545). Bỏ qua các dòng có giá trị 0.
+4. GOM & ĐẶT TÊN CỐ ĐỊNH cho tiền mặt:
+  - Mọi tài khoản thanh toán/số dư ở Vietcombank (VCB) PHẢI gom tổng thành đúng 1 dòng duy nhất tên là "TK VCB" (dùng tổng số dư nếu có).
+  - Mọi tài khoản thanh toán/số dư ở Techcombank (TCB) PHẢI đặt tên là "TK TCB".
+5. ƯU TIÊN CẬP NHẬT MỤC ĐANG CÓ: Nếu khoản nhận diện được tương ứng với 1 mục trong danh sách đang có ở trên (kể cả Quỹ, Trái phiếu, CCTG, Tiết kiệm, Nợ), hãy dùng CHÍNH XÁC tên đang có đó để app ghi đè số tiền, không phát sinh dòng mới.
+6. CHỐNG CỘNG TRÙNG: Nếu một ảnh có dòng tổng "Đầu tư" (vd 67 Tr) VÀ một ảnh khác đã tách chi tiết "Trái phiếu" + "Quỹ" (vd 26.01 Tr + 41.03 Tr), chỉ đưa dòng chi tiết với checked=true và đặt dòng tổng checked=false kèm ghi chú vào warning.
+7. Trả về JSON đúng schema.`;
+
+            const parts = [{ text: prompt }];
+            selectedScanImages.forEach(img => {
+                parts.push({ inlineData: { mimeType: img.mimeType, data: img.data } });
+            });
+
+            const payload = {
+                generationConfig: {
+                    responseMimeType: 'application/json',
+                    responseSchema: {
+                        type: 'OBJECT',
+                        properties: {
+                            warning: { type: 'STRING' },
+                            items: {
+                                type: 'ARRAY',
+                                items: {
+                                    type: 'OBJECT',
+                                    properties: {
+                                        section: { type: 'STRING' },
+                                        type: { type: 'STRING' },
+                                        name: { type: 'STRING' },
+                                        amount: { type: 'NUMBER' },
+                                        checked: { type: 'BOOLEAN' }
+                                    },
+                                    required: ['section', 'name', 'amount', 'checked']
+                                }
+                            }
+                        },
+                        required: ['items']
+                    }
+                }
+            };
+
+            const modelsToTry = [
+                { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash Lite', useSchema: true },
+                { id: 'gemma-4-26b-a4b-it', label: 'Gemma 4 (Miễn phí dự phòng)', useSchema: false }
+            ];
+
+            try {
+                let parsed = null;
+                let lastErr = null;
+
+                for (let i = 0; i < modelsToTry.length; i++) {
+                    const m = modelsToTry[i];
+                    const reqBody = {
+                        contents: [{ role: 'user', parts }],
+                        generationConfig: m.useSchema ? payload.generationConfig : { responseMimeType: 'application/json' }
+                    };
+                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m.id}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(reqBody)
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        let text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+                        text = text.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+                        parsed = JSON.parse(text);
+                        if (i > 0) {
+                            showToast(`Đã chuyển sang ${m.label} do mô hình chính hết hạn mức`, '🔄');
+                        }
+                        break;
+                    }
+                    const errBody = await res.text().catch(() => '');
+                    lastErr = new Error(`HTTP ${res.status}${errBody ? ': ' + errBody.slice(0, 120) : ''}`);
+                    if (![429, 404, 503].includes(res.status)) {
+                        throw lastErr;
+                    }
+                }
+
+                if (!parsed) throw lastErr || new Error('Không thể phân tích ảnh.');
+                scannedProposals = Array.isArray(parsed.items) ? parsed.items.filter(x => Number(x.amount) > 0) : [];
+                scanWarningText = parsed.warning || '';
+                renderScanReview(scanWarningText);
+            } catch (err) {
+                console.error('Scan error:', err);
+                const msg = err && err.message ? err.message : 'Kiểm tra API Key hoặc mạng.';
+                showToast(`Lỗi phân tích: ${msg}`, '⚠️');
+                btnAnalyze.disabled = false;
+            } finally {
+                loading.classList.add('hidden');
+            }
+        }
+
+        function findExistingMatch(section, name, type) {
+            const p = ensurePeriod(currentPeriod);
+            const list = p[section] || [];
+            const normName = (name || '').toLowerCase().replace(/\s+/g, ' ').trim();
+            let found = list.find(x => {
+                const sameName = (x.name || '').toLowerCase().replace(/\s+/g, ' ').trim() === normName;
+                if (section === 'investments') return sameName && (!type || x.type === type);
+                return sameName;
+            });
+            if (found) return found;
+            found = list.find(x => {
+                const xName = (x.name || '').toLowerCase().replace(/\s+/g, ' ').trim();
+                if (!xName) return false;
+                if (section === 'investments' && type && x.type !== type) return false;
+                return normName.includes(xName) || xName.includes(normName);
+            });
+            if (found) return found;
+            if (section === 'investments' && type) {
+                const sameType = list.filter(x => (x.type || 'Quỹ') === type);
+                if (sameType.length === 1) return sameType[0];
+            }
+            return null;
+        }
+
+        function renderScanReview(warningText) {
+            scanWarningText = warningText || '';
+            document.getElementById('scan-step-upload').classList.add('hidden');
+            document.getElementById('scan-step-review').classList.remove('hidden');
+            document.getElementById('btn-scan-analyze').classList.add('hidden');
+            document.getElementById('btn-scan-reset').classList.remove('hidden');
+            document.getElementById('btn-scan-apply').classList.remove('hidden');
+            document.getElementById('scan-target-month').textContent = formatPeriodLabel(currentPeriod);
+
+            const warnBox = document.getElementById('scan-warning-box');
+            if (scanWarningText) {
+                warnBox.textContent = '⚠️ ' + scanWarningText;
+                warnBox.classList.remove('hidden');
+            } else {
+                warnBox.classList.add('hidden');
+            }
+
+            const listEl = document.getElementById('scan-review-list');
+            if (!scannedProposals.length) {
+                listEl.innerHTML = `<p class="text-center text-xs text-slate-400 py-6">Không tìm thấy khoản nào có số dư lớn hơn 0.</p>`;
+                return;
+            }
+
+            listEl.innerHTML = scannedProposals.map((item, idx) => {
+                const match = findExistingMatch(item.section, item.name, item.type);
+                const oldText = match ? `Cũ: ${fmtCompactMobile(match.amount)} → ` : 'Mới: ';
+                return `
+                <div class="border ${item.checked ? 'border-indigo-200 bg-indigo-50/20' : 'border-slate-200 bg-slate-50 opacity-70'} rounded-xl p-3 space-y-2 transition">
+                    <div class="flex items-start gap-2.5">
+                        <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="scannedProposals[${idx}].checked = this.checked; renderScanReview(scanWarningText);" class="mt-1 w-4 h-4 accent-indigo-600 cursor-pointer shrink-0">
+                        <div class="flex-1 min-w-0 space-y-2">
+                            <div class="flex flex-wrap gap-2">
+                                <select onchange="scannedProposals[${idx}].section = this.value;" class="px-2 py-1 text-xs font-semibold border border-slate-200 rounded-lg bg-white">
+                                    <option value="cash" ${item.section === 'cash' ? 'selected' : ''}>1. Tiền mặt</option>
+                                    <option value="liabilities" ${item.section === 'liabilities' ? 'selected' : ''}>2. Nợ</option>
+                                    <option value="savings" ${item.section === 'savings' ? 'selected' : ''}>3. Tiết kiệm</option>
+                                    <option value="investments" ${item.section === 'investments' ? 'selected' : ''}>4. Đầu tư</option>
+                                </select>
+                                ${item.section === 'investments' ? `
+                                <select onchange="scannedProposals[${idx}].type = this.value;" class="px-2 py-1 text-xs font-semibold text-violet-700 bg-violet-50 border border-violet-200 rounded-lg">
+                                    <option value="Quỹ" ${(!item.type || item.type === 'Quỹ') ? 'selected' : ''}>Quỹ</option>
+                                    <option value="Trái phiếu" ${item.type === 'Trái phiếu' ? 'selected' : ''}>Trái phiếu</option>
+                                    <option value="CCTG" ${item.type === 'CCTG' ? 'selected' : ''}>CCTG</option>
+                                </select>` : ''}
+                                <span class="text-[11px] text-slate-400 self-center ml-auto">${oldText}<strong class="text-emerald-700">${fmtCompactMobile(item.amount)}</strong></span>
+                            </div>
+                            <div class="flex gap-2">
+                                <input type="text" value="${escapeHtml(item.name)}" oninput="scannedProposals[${idx}].name = this.value;" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white">
+                                <input type="number" step="any" min="0" inputmode="decimal" value="${fmtMillionInput(item.amount)}" oninput="scannedProposals[${idx}].amount = parseMillionInput(this.value);" class="w-24 px-2.5 py-1.5 text-xs font-semibold text-right border border-slate-200 rounded-lg bg-white">
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function applyScannedItems() {
+            const p = ensurePeriod(currentPeriod);
+            let updatedCount = 0;
+            scannedProposals.filter(x => x.checked && Number(x.amount) > 0).forEach(item => {
+                const section = ['cash', 'liabilities', 'savings', 'investments'].includes(item.section) ? item.section : 'cash';
+                const existing = findExistingMatch(section, item.name, item.type);
+                if (existing) {
+                    existing.amount = Math.round(Number(item.amount) || 0);
+                } else {
+                    const id = section.slice(0, 3) + '_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+                    if (section === 'savings') {
+                        p[section].push({ id, name: item.name, amount: Math.round(Number(item.amount) || 0), rate: '', maturity: '' });
+                    } else if (section === 'investments') {
+                        p[section].push({ id, type: item.type || 'Quỹ', name: item.name, amount: Math.round(Number(item.amount) || 0), note: '' });
+                    } else {
+                        p[section].push({ id, name: item.name, amount: Math.round(Number(item.amount) || 0) });
+                    }
+                }
+                updatedCount++;
+            });
+
+            if (updatedCount === 0) {
+                showToast('Chưa chọn dòng nào để cập nhật', '⚠️');
+                return;
+            }
+            touchPeriod(currentPeriod);
+            saveState();
+            renderAll();
+            closeModal('scan-modal');
+            showToast(`Đã cập nhật ${updatedCount} khoản vào ${formatPeriodLabel(currentPeriod)}`);
+        }
+
+        // --- Rendering ---
+        function renderAll() {
+            document.getElementById('period-label').textContent = formatPeriodLabel(currentPeriod);
+            const p = ensurePeriod(currentPeriod);
+
+            // 1. Cash
+            document.getElementById('tbody-cash').innerHTML = p.cash.length ? p.cash.map(item => `
+                <tr class="hover:bg-slate-50/60">
+                    <td class="px-5 py-2.5" data-label="Tài khoản">
+                        <input type="text" value="${escapeHtml(item.name)}" placeholder="VD: Vietcombank, Tiền mặt..."
+                            oninput="updateField('cash','${item.id}','name',this.value);"
+                            class="w-full px-2.5 py-1.5 text-sm border border-slate-200 focus:border-sky-500 rounded-lg focus:outline-none">
+                    </td>
+                    <td class="px-5 py-2.5" data-label="Số dư (tr)">
+                        <input type="number" step="any" min="0" inputmode="decimal" value="${fmtMillionInput(item.amount)}" placeholder="0"
+                            oninput="updateField('cash','${item.id}','amount',this.value,true);"
+                            class="w-full px-2.5 py-1.5 text-sm font-semibold text-right text-sky-700 border border-slate-200 focus:border-sky-500 rounded-lg focus:outline-none">
+                    </td>
+                    <td class="px-3 py-2.5 text-right no-label">
+                        <button type="button" onclick="deleteItem('cash','${item.id}')" class="p-1.5 text-slate-300 hover:text-rose-500 transition cursor-pointer" title="Xóa">✕</button>
+                    </td>
+                </tr>`).join('') : `<tr><td colspan="3" class="px-5 py-5 text-center text-xs text-slate-400">Chưa có dòng nào. Bấm + để thêm.</td></tr>`;
+
+            // 2. Liabilities
+            document.getElementById('tbody-liabilities').innerHTML = p.liabilities.length ? p.liabilities.map(item => `
+                <tr class="hover:bg-slate-50/60">
+                    <td class="px-5 py-2.5" data-label="Khoản nợ">
+                        <input type="text" value="${escapeHtml(item.name)}" placeholder="VD: Thẻ tín dụng..."
+                            oninput="updateField('liabilities','${item.id}','name',this.value);"
+                            class="w-full px-2.5 py-1.5 text-sm border border-slate-200 focus:border-rose-500 rounded-lg focus:outline-none">
+                    </td>
+                    <td class="px-5 py-2.5" data-label="Số tiền (tr)">
+                        <input type="number" step="any" min="0" inputmode="decimal" value="${fmtMillionInput(item.amount)}" placeholder="0"
+                            oninput="updateField('liabilities','${item.id}','amount',this.value,true);"
+                            class="w-full px-2.5 py-1.5 text-sm font-semibold text-right text-rose-600 border border-slate-200 focus:border-rose-500 rounded-lg focus:outline-none">
+                    </td>
+                    <td class="px-3 py-2.5 text-right no-label">
+                        <button type="button" onclick="deleteItem('liabilities','${item.id}')" class="p-1.5 text-slate-300 hover:text-rose-500 transition cursor-pointer" title="Xóa">✕</button>
+                    </td>
+                </tr>`).join('') : `<tr><td colspan="3" class="px-5 py-5 text-center text-xs text-slate-400">Chưa có khoản nợ nào.</td></tr>`;
+
+            // 3. Savings
+            document.getElementById('tbody-savings').innerHTML = p.savings.length ? p.savings.map(item => `
+                <tr class="hover:bg-slate-50/60">
+                    <td class="px-5 py-2.5" data-label="Ngân hàng">
+                        <input type="text" value="${escapeHtml(item.name)}" placeholder="VD: Sổ TCB 12 tháng"
+                            oninput="updateField('savings','${item.id}','name',this.value);"
+                            class="w-full px-2.5 py-1.5 text-sm border border-slate-200 focus:border-emerald-500 rounded-lg focus:outline-none">
+                    </td>
+                    <td class="px-3 py-2.5" data-label="Tiền gốc (tr)">
+                        <input type="number" step="any" min="0" inputmode="decimal" value="${fmtMillionInput(item.amount)}" placeholder="0"
+                            oninput="updateField('savings','${item.id}','amount',this.value,true);"
+                            class="w-full px-2 py-1.5 text-sm font-semibold text-right text-emerald-700 border border-slate-200 focus:border-emerald-500 rounded-lg focus:outline-none">
+                    </td>
+                    <td class="px-3 py-2.5" data-label="Lãi (%)">
+                        <input type="text" value="${escapeHtml(item.rate || '')}" placeholder="5.5"
+                            oninput="updateField('savings','${item.id}','rate',this.value);"
+                            class="w-full px-2 py-1.5 text-sm text-right border border-slate-200 focus:border-emerald-500 rounded-lg focus:outline-none">
+                    </td>
+                    <td class="px-3 py-2.5" data-label="Đáo hạn">
+                        <input type="date" value="${normalizeDateToISO(item.maturity)}"
+                            onchange="updateField('savings','${item.id}','maturity',this.value);"
+                            class="w-full px-2 py-1.5 text-xs text-right border border-slate-200 focus:border-emerald-500 rounded-lg focus:outline-none cursor-pointer">
+                    </td>
+                    <td class="px-3 py-2.5 text-right no-label">
+                        <button type="button" onclick="deleteItem('savings','${item.id}')" class="p-1.5 text-slate-300 hover:text-rose-500 transition cursor-pointer" title="Xóa">✕</button>
+                    </td>
+                </tr>`).join('') : `<tr><td colspan="5" class="px-5 py-5 text-center text-xs text-slate-400">Chưa có sổ tiết kiệm nào. Bấm + để thêm.</td></tr>`;
+
+            // 4. Investments
+            document.getElementById('tbody-investments').innerHTML = p.investments.length ? p.investments.map(item => `
+                <tr class="hover:bg-slate-50/60">
+                    <td class="px-5 py-2.5 sm:py-2.5 no-label" data-label="Tên khoản đầu tư">
+                        <div class="flex items-center gap-2 w-full min-w-0">
+                            <select onchange="updateField('investments','${item.id}','type',this.value);"
+                                class="h-[42px] sm:h-auto px-2.5 py-1.5 text-xs font-semibold text-violet-700 bg-violet-50 border border-violet-200 focus:border-violet-500 rounded-xl sm:rounded-lg focus:outline-none shrink-0 cursor-pointer">
+                                <option value="Quỹ" ${(!item.type || item.type === 'Quỹ') ? 'selected' : ''}>Quỹ</option>
+                                <option value="Trái phiếu" ${item.type === 'Trái phiếu' ? 'selected' : ''}>Trái phiếu</option>
+                                <option value="CCTG" ${item.type === 'CCTG' ? 'selected' : ''}>CCTG</option>
+                            </select>
+                            <input type="text" value="${escapeHtml(item.name)}" placeholder="Tên khoản đầu tư..."
+                                oninput="updateField('investments','${item.id}','name',this.value);"
+                                class="flex-1 min-w-0 h-[42px] sm:h-auto px-3 py-1.5 text-sm border border-slate-200 focus:border-violet-500 rounded-xl sm:rounded-lg focus:outline-none bg-white">
+                        </div>
+                    </td>
+                    <td class="px-3 py-2.5 no-label" data-label="Giá trị (tr)">
+                        <div class="flex items-center justify-between sm:justify-end gap-2 w-full">
+                            <span class="sm:hidden text-xs font-semibold text-slate-500 shrink-0">Giá trị (tr)</span>
+                            <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end min-w-0">
+                                <input type="number" step="any" min="0" inputmode="decimal" value="${fmtMillionInput(item.amount)}" placeholder="0"
+                                    oninput="updateField('investments','${item.id}','amount',this.value,true);"
+                                    class="w-full sm:w-36 h-[42px] sm:h-auto px-3 py-1.5 text-sm font-semibold text-right text-violet-700 border border-slate-200 focus:border-violet-500 rounded-xl sm:rounded-lg focus:outline-none bg-white">
+                                <button type="button" onclick="deleteItem('investments','${item.id}')" class="sm:hidden w-9 h-9 flex items-center justify-center rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition cursor-pointer shrink-0" title="Xóa">✕</button>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="hidden sm:table-cell px-3 py-2.5 text-right no-label">
+                        <button type="button" onclick="deleteItem('investments','${item.id}')" class="p-1.5 text-slate-300 hover:text-rose-500 transition cursor-pointer" title="Xóa">✕</button>
+                    </td>
+                </tr>`).join('') : `<tr><td colspan="3" class="px-5 py-5 text-center text-xs text-slate-400">Chưa có khoản đầu tư nào. Bấm + để thêm.</td></tr>`;
+
+            // 5. Income
+            const salaryInput = document.getElementById('input-income-salary');
+            const rentInput = document.getElementById('input-income-rent');
+            if (salaryInput) salaryInput.value = fmtMillionInput(p.income.salary);
+            if (rentInput) rentInput.value = fmtMillionInput(p.income.rent);
+
+            updateSummaryAndChartsOnly();
+        }
+
+        function updateSummaryAndChartsOnly() {
+            const cur = calcPeriodTotals(currentPeriod);
+            document.getElementById('sum-cash').textContent = fmtDisplay(cur.sumCash);
+            document.getElementById('sum-liabilities').textContent = fmtDisplay(cur.sumLiabilities);
+            document.getElementById('sum-savings').textContent = fmtDisplay(cur.sumSavings);
+            document.getElementById('sum-investments').textContent = fmtDisplay(cur.sumInvestments);
+            const sumIncomeEl = document.getElementById('sum-income');
+            if (sumIncomeEl) sumIncomeEl.textContent = fmtDisplay(cur.totalIncome);
+
+            const prevKey = getPreviousPeriod(currentPeriod);
+            const curEmpty = isPeriodEmpty(currentPeriod);
+            const hasPrev = Boolean(prevKey) && !curEmpty;
+            const prevTotals = hasPrev ? calcPeriodTotals(prevKey) : null;
+            const diff = hasPrev ? (cur.netWorth - prevTotals.netWorth) : 0;
+
+            const hasExpense = hasPrev && cur.totalIncome > 0;
+            const actualExpense = hasExpense ? (cur.totalIncome - diff) : null;
+            const savingsRate = hasExpense ? ((diff / cur.totalIncome) * 100) : null;
+            const expenseEl = document.getElementById('calc-actual-expense');
+            const rateEl = document.getElementById('calc-savings-rate');
+            const kpiExpenseEl = document.getElementById('kpi-actual-expense');
+            const kpiRateEl = document.getElementById('kpi-savings-rate');
+
+            if (expenseEl) {
+                expenseEl.textContent = hasExpense ? fmtDisplay(actualExpense) : '--';
+                expenseEl.className = `text-sm font-extrabold ml-1 ${hasExpense ? (actualExpense >= 0 ? 'text-rose-600' : 'text-emerald-600') : 'text-slate-400'}`;
+            }
+            if (rateEl) {
+                if (hasExpense) {
+                    rateEl.textContent = `Tích lũy: ${savingsRate.toFixed(1)}%`;
+                    rateEl.className = `hidden sm:inline-block ml-2 px-2 py-0.5 rounded-full font-semibold text-[11px] ${savingsRate >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`;
+                } else {
+                    rateEl.textContent = '';
+                    rateEl.className = 'hidden';
+                }
+            }
+            if (kpiRateEl) {
+                kpiRateEl.textContent = hasExpense ? `Tích lũy: ${savingsRate.toFixed(1)}%` : '';
+                kpiRateEl.className = `text-[11px] font-medium mt-1 truncate ${hasExpense ? (savingsRate >= 0 ? 'text-emerald-600' : 'text-rose-600') : 'text-slate-400'}`;
+            }
+
+            const netEl = document.getElementById('kpi-net-worth');
+            const assetEl = document.getElementById('kpi-total-assets');
+            const debtEl = document.getElementById('kpi-liabilities');
+            const diffEl = document.getElementById('kpi-month-diff');
+
+            netEl.textContent = fmtVND(cur.netWorth);
+            assetEl.textContent = fmtVND(cur.totalAssets);
+            debtEl.textContent = fmtVND(cur.sumLiabilities);
+            if (hasPrev) {
+                diffEl.textContent = (diff >= 0 ? '+' : '') + fmtVND(diff);
+                diffEl.className = `text-xl sm:text-2xl font-extrabold mt-2 truncate ${diff >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+            } else {
+                diffEl.textContent = '--';
+                diffEl.className = 'text-xl sm:text-2xl font-extrabold text-slate-400 mt-2 truncate';
+            }
+            if (kpiExpenseEl) {
+                kpiExpenseEl.textContent = hasExpense ? fmtVND(actualExpense) : '--';
+                kpiExpenseEl.className = `text-xl sm:text-2xl font-extrabold mt-2 truncate ${hasExpense ? (actualExpense >= 0 ? 'text-rose-600' : 'text-emerald-600') : 'text-slate-400'}`;
+            }
+
+            const kpiEls = [netEl, assetEl, debtEl, diffEl, kpiExpenseEl].filter(Boolean);
+            const anyOverflow = window.innerWidth <= 640 || kpiEls.some(el => el.scrollWidth > el.clientWidth + 1);
+            if (anyOverflow) {
+                netEl.textContent = fmtCompactMobile(cur.netWorth);
+                assetEl.textContent = fmtCompactMobile(cur.totalAssets);
+                debtEl.textContent = fmtCompactMobile(cur.sumLiabilities);
+                diffEl.textContent = hasPrev ? ((diff >= 0 ? '+' : '') + fmtCompactMobile(diff)) : '--';
+                if (kpiExpenseEl) {
+                    kpiExpenseEl.textContent = hasExpense ? fmtCompactMobile(actualExpense) : '--';
+                }
+            }
+
+            // History Table (descending)
+            const keysDesc = Object.keys(state.periods).filter(k => !isPeriodEmpty(k)).sort().reverse();
+            const tbodyHist = document.getElementById('tbody-history');
+            tbodyHist.innerHTML = keysDesc.length ? keysDesc.map(k => {
+                const kt = calcPeriodTotals(k);
+                const kPrev = getPreviousPeriod(k);
+                const kDiff = kPrev ? (kt.netWorth - calcPeriodTotals(kPrev).netWorth) : null;
+                const kExp = (kPrev && kt.totalIncome > 0) ? (kt.totalIncome - kDiff) : null;
+                const isActive = k === currentPeriod;
+                return `
+                <tr class="${isActive ? 'bg-indigo-50/60' : 'hover:bg-slate-50'} transition">
+                    <td data-label="Tháng" class="px-4 py-3 font-semibold">
+                        <button type="button" onclick="goToPeriod('${k}')" class="text-indigo-700 hover:underline cursor-pointer">${formatPeriodLabel(k)}</button>
+                    </td>
+                    <td data-label="Tổng TS" class="px-4 py-3 text-right text-emerald-700 font-medium">${fmtShort(kt.totalAssets)}</td>
+                    <td data-label="Nợ" class="px-4 py-3 text-right text-rose-600 font-medium">${fmtShort(kt.sumLiabilities)}</td>
+                    <td data-label="Tài sản ròng" class="px-4 py-3 text-right font-bold text-indigo-700">${fmtShort(kt.netWorth)}</td>
+                    <td data-label="Thu nhập" class="px-4 py-3 text-right text-amber-700 font-medium">${kt.totalIncome > 0 ? fmtShort(kt.totalIncome) : '--'}</td>
+                    <td data-label="Chi tiêu" class="px-4 py-3 text-right font-medium ${kExp !== null ? 'text-rose-600' : 'text-slate-400'}">${kExp !== null ? fmtShort(kExp) : '--'}</td>
+                    <td class="px-3 py-3 text-right no-label">
+                        <button type="button" onclick="askDeletePeriod('${k}')" class="p-1 text-slate-300 hover:text-rose-500 transition cursor-pointer" title="Xóa tháng này">✕</button>
+                    </td>
+                </tr>`;
+            }).join('') : `<tr><td colspan="7" class="px-4 py-6 text-center text-xs text-slate-400">Chưa có dữ liệu lịch sử.</td></tr>`;
+
+            // Overview Chart (ascending)
+            const keysAsc = Object.keys(state.periods).filter(k => !isPeriodEmpty(k)).sort();
+            const labels = keysAsc.map(formatPeriodLabel);
+            const netData = keysAsc.map(k => calcPeriodTotals(k).netWorth);
+            const assetData = keysAsc.map(k => calcPeriodTotals(k).totalAssets);
+            const debtData = keysAsc.map(k => calcPeriodTotals(k).sumLiabilities);
+
+            const ctx = document.getElementById('overviewChart').getContext('2d');
+            if (overviewChart) overviewChart.destroy();
+            overviewChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            label: 'Tài sản ròng',
+                            data: netData,
+                            borderColor: '#4f46e5',
+                            backgroundColor: 'rgba(79, 70, 229, 0.08)',
+                            borderWidth: 2.5,
+                            fill: true,
+                            tension: 0.35,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            pointBackgroundColor: '#4f46e5',
+                            pointBorderColor: '#ffffff',
+                            pointBorderWidth: 1.5
+                        },
+                        {
+                            label: 'Tổng tài sản',
+                            data: assetData,
+                            borderColor: '#10b981',
+                            borderWidth: 2,
+                            borderDash: [5, 4],
+                            fill: false,
+                            tension: 0.35,
+                            pointRadius: 3,
+                            pointBackgroundColor: '#10b981'
+                        },
+                        {
+                            label: 'Nợ',
+                            data: debtData,
+                            borderColor: '#f43f5e',
+                            borderWidth: 2,
+                            borderDash: [5, 4],
+                            fill: false,
+                            tension: 0.35,
+                            pointRadius: 3,
+                            pointBackgroundColor: '#f43f5e'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (c) => ` ${c.dataset.label}: ${fmtVND(c.raw)}`,
+                                afterBody: (items) => {
+                                    const idx = items[0].dataIndex;
+                                    if (idx > 0) {
+                                        const diff = netData[idx] - netData[idx - 1];
+                                        return `\nChênh lệch ròng: ${diff >= 0 ? '+' : ''}${fmtVND(diff)}`;
+                                    }
+                                    return '';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: v => fmtShort(v),
+                                font: { family: 'Inter', size: 10 },
+                                color: '#64748b'
+                            },
+                            grid: { color: '#f1f5f9' }
+                        },
+                        x: {
+                            ticks: { font: { family: 'Inter', size: 11 }, color: '#64748b' },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+
+            renderAllocationChart();
+            renderExpenseChart(keysAsc);
+        }
+
+        function renderExpenseChart(keysAsc) {
+            const canvas = document.getElementById('expenseChart');
+            if (!canvas) return;
+            const labels = keysAsc.map(formatPeriodLabel);
+            const incomeData = [];
+            const expenseData = [];
+
+            keysAsc.forEach(k => {
+                const kt = calcPeriodTotals(k);
+                const kPrev = getPreviousPeriod(k);
+                const kDiff = kPrev ? (kt.netWorth - calcPeriodTotals(kPrev).netWorth) : null;
+                const kExp = (kPrev && kt.totalIncome > 0) ? (kt.totalIncome - kDiff) : null;
+                incomeData.push(kt.totalIncome > 0 ? kt.totalIncome : null);
+                expenseData.push(kExp);
+            });
+
+            if (expenseChart) expenseChart.destroy();
+            expenseChart = new Chart(canvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        {
+                            type: 'bar',
+                            label: 'Chi tiêu thực tế',
+                            data: expenseData,
+                            backgroundColor: 'rgba(244, 63, 94, 0.78)',
+                            hoverBackgroundColor: '#e11d48',
+                            borderRadius: 6,
+                            maxBarThickness: 36
+                        },
+                        {
+                            type: 'line',
+                            label: 'Thu nhập',
+                            data: incomeData,
+                            borderColor: '#f59e0b',
+                            backgroundColor: '#f59e0b',
+                            borderWidth: 2.5,
+                            tension: 0.3,
+                            fill: false,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            spanGaps: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (c) => c.raw === null ? ` ${c.dataset.label}: --` : ` ${c.dataset.label}: ${fmtVND(c.raw)}`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: v => fmtShort(v),
+                                font: { family: 'Inter', size: 10 },
+                                color: '#64748b'
+                            },
+                            grid: { color: '#f1f5f9' }
+                        },
+                        x: {
+                            ticks: { font: { family: 'Inter', size: 11 }, color: '#64748b' },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderAllocationChart() {
+            const canvas = document.getElementById('allocationChart');
+            const legendEl = document.getElementById('allocation-legend');
+            if (!canvas || !legendEl) return;
+
+            const cur = calcPeriodTotals(currentPeriod);
+            const p = ensurePeriod(currentPeriod);
+            let slices = [];
+
+            if (allocationMode === 'group') {
+                slices = [
+                    { label: 'Tiền mặt', value: cur.sumCash, color: '#0ea5e9' },
+                    { label: 'Tiết kiệm', value: cur.sumSavings, color: '#10b981' },
+                    { label: 'Đầu tư', value: cur.sumInvestments, color: '#8b5cf6' }
+                ];
+            } else {
+                const fund = p.investments.filter(i => !i.type || i.type === 'Quỹ').reduce((s, i) => s + (Number(i.amount) || 0), 0);
+                const bond = p.investments.filter(i => i.type === 'Trái phiếu').reduce((s, i) => s + (Number(i.amount) || 0), 0);
+                const cctg = p.investments.filter(i => i.type === 'CCTG').reduce((s, i) => s + (Number(i.amount) || 0), 0);
+                slices = [
+                    { label: 'Tiền mặt', value: cur.sumCash, color: '#0ea5e9' },
+                    { label: 'Tiết kiệm', value: cur.sumSavings, color: '#10b981' },
+                    { label: 'Quỹ', value: fund, color: '#8b5cf6' },
+                    { label: 'Trái phiếu', value: bond, color: '#6366f1' },
+                    { label: 'CCTG', value: cctg, color: '#f59e0b' }
+                ];
+            }
+
+            const total = slices.reduce((s, x) => s + x.value, 0);
+            const nonZero = slices.filter(x => x.value > 0);
+
+            if (allocationChart) allocationChart.destroy();
+            allocationChart = new Chart(canvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: nonZero.length ? nonZero.map(x => x.label) : ['Chưa có tài sản'],
+                    datasets: [{
+                        data: nonZero.length ? nonZero.map(x => x.value) : [1],
+                        backgroundColor: nonZero.length ? nonZero.map(x => x.color) : ['#e2e8f0'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '66%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (c) => {
+                                    if (!nonZero.length) return ' Chưa có dữ liệu';
+                                    const pct = total > 0 ? ((c.raw / total) * 100).toFixed(1) : '0.0';
+                                    return ` ${c.label}: ${fmtVND(c.raw)} (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            legendEl.innerHTML = nonZero.length ? nonZero.map(item => {
+                const pct = total > 0 ? ((item.value / total) * 100).toFixed(1) : '0.0';
+                return `
+                    <div class="flex items-center justify-between gap-1.5 min-w-0">
+                        <span class="inline-flex items-center gap-1.5 text-slate-600 truncate">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${item.color}"></span>
+                            <span class="truncate">${escapeHtml(item.label)}</span>
+                        </span>
+                        <span class="font-semibold text-slate-800 shrink-0">${pct}%</span>
+                    </div>`;
+            }).join('') : `<p class="col-span-2 text-center text-slate-400">Chưa có dữ liệu tài sản tháng này.</p>`;
+        }
+
+        // --- App Boot & Lifecycle ---
+        window.addEventListener('online', () => {
+            if (localStorage.getItem(LOCAL_DIRTY_KEY) === '1') {
+                pushToCloud(true);
+            } else {
+                autoSyncFromCloud();
+            }
+        });
+
+        window.addEventListener('offline', () => {
+            const isDirty = localStorage.getItem(LOCAL_DIRTY_KEY) === '1';
+            setCloudBadge(isDirty ? 'Chờ đồng bộ' : 'Offline', isDirty ? 'amber' : 'rose');
+        });
+
+        // Flush pending changes immediately when leaving/hiding the app (iPhone/Safari safe)
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') {
+                flushPendingCloudSync();
+            }
+        });
+        window.addEventListener('pagehide', () => {
+            flushPendingCloudSync();
+        });
+
+        window.addEventListener('resize', () => {
+            clearTimeout(window._resizeTimer);
+            window._resizeTimer = setTimeout(() => updateSummaryAndChartsOnly(), 150);
+        });
+
+        window.addEventListener('scroll', () => {
+            const header = document.getElementById('app-header');
+            if (!header) return;
+            if (window.scrollY > 24) {
+                header.classList.add('scrolled');
+            } else {
+                header.classList.remove('scrolled');
+            }
+        }, { passive: true });
+
+        window.onload = function () {
+            currentPeriod = getCurrentMonthKey();
+            loadState();
+            updateLastSyncedUI();
+            renderAll();
+            checkEndOfMonthNotification();
+            autoSyncFromCloud();
+        };
+    </script>
+</body>
+</html>
